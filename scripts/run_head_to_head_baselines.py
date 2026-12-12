@@ -339,8 +339,8 @@ def main():
             f"(English stop words, 1--2-grams, \\texttt{{min\\_df=2}}, 20 batch iterations, seeds 42--46) on both all non-empty abstract documents and "
             f"matched non-outlier document counts against OpenSciencePipe using one-to-one Hungarian matching at Jaccard threshold $\\tau = 0.10$ "
             f"(exact McNemar test between OpenSciencePipe and seed-42 LDA: $b={mb}, c={mc}, p={mp:.4f}$). "
-            f"Panel~B reports reproducible host CPU Louvain timings via NetworkX on the exported \\texttt{{network\\_edges.csv}} graphs; "
-            f"GPU \\texttt{{cuGraph}} execution requires the RAPIDS container environment."
+            f"Panel~B reports unweighted Louvain on exported \\texttt{{network\\_edges.csv}} graphs. "
+            f"The weighted full-graph B09 comparison uses a separate protocol (Table~\\ref{{tab:b09-scalability}})."
         ),
         "\\end{table*}",
     ])

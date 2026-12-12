@@ -36,6 +36,7 @@ def bench_target(label: str, path: str, repeats: int = 5):
     else:
         G_nx.add_edges_from(zip(df[c0].astype(str), df[c1].astype(str)))
 
+    nx.pagerank(G_nx, alpha=0.85, weight="weight" if w_col else None)
     nx_times = []
     for _ in range(repeats):
         t0 = time.perf_counter()
@@ -56,6 +57,7 @@ def bench_target(label: str, path: str, repeats: int = 5):
             else list(zip(df[c0].astype(str), df[c1].astype(str)))
         )
         g_ig = ig.Graph.TupleList(tuples, directed=False, weights=bool(w_col))
+        g_ig.pagerank(damping=0.85, weights="weight" if w_col else None)
         ig_times = []
         for _ in range(repeats):
             t0 = time.perf_counter()
@@ -72,6 +74,7 @@ def bench_target(label: str, path: str, repeats: int = 5):
     try:
         import cudf
         import cugraph
+        from cupy.cuda.runtime import deviceSynchronize
 
         nodes = sorted(G_nx.nodes())
         idx_map = {n: i for i, n in enumerate(nodes)}
@@ -87,10 +90,12 @@ def bench_target(label: str, path: str, repeats: int = 5):
         )
         # Warmup
         cugraph.pagerank(G_gpu, alpha=0.85)
+        deviceSynchronize()
         gpu_times = []
         for _ in range(repeats):
             t0 = time.perf_counter()
             cugraph.pagerank(G_gpu, alpha=0.85)
+            deviceSynchronize()
             gpu_times.append(time.perf_counter() - t0)
         print(
             f"{'':20s} | cuGraph ={np.mean(gpu_times):.4f} +/- {np.std(gpu_times):.4f} s "

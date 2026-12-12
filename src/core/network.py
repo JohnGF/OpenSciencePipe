@@ -33,8 +33,8 @@ class NetworkAnalysis:
         self.node_metadata = None
         self.disambiguator = AuthorDisambiguator()
 
-    def build_co_authorship_graph(self, df: pl.DataFrame) -> Tuple[pd.DataFrame, pd.DataFrame]:
-        logging.info("Building co-authorship network with author & institution disambiguation...")
+    def prepare_co_authorship_graph(self, df: pl.DataFrame) -> Tuple[pd.DataFrame, pl.DataFrame]:
+        """Build weighted edges and the author-paper metadata used by the pipeline."""
         
         # Extract author-paper pairs with 1-to-1 affiliation and role matching
         author_paper_data = []
@@ -62,7 +62,7 @@ class NetworkAnalysis:
                 })
         
         if not author_paper_data:
-            return pd.DataFrame(), pd.DataFrame()
+            return pd.DataFrame(), pl.DataFrame()
 
         ap_df = pl.DataFrame(author_paper_data)
         
@@ -80,10 +80,14 @@ class NetworkAnalysis:
                     edges[(authors[i], authors[j])] += 1
         
         edges_list = [{'source': k[0], 'destination': k[1], 'weight': v} for k, v in edges.items()]
-        if not edges_list:
+        return pd.DataFrame(edges_list), ap_df
+
+    def build_co_authorship_graph(self, df: pl.DataFrame) -> Tuple[pd.DataFrame, pd.DataFrame]:
+        logging.info("Building co-authorship network with author & institution disambiguation...")
+        edges_pdf, ap_df = self.prepare_co_authorship_graph(df)
+        if edges_pdf.empty:
             return pd.DataFrame(), pd.DataFrame()
 
-        edges_pdf = pd.DataFrame(edges_list)
         unique_authors = sorted(list(set(edges_pdf['source']) | set(edges_pdf['destination'])))
         author_to_id = {name: i for i, name in enumerate(unique_authors)}
         

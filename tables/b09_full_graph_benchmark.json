@@ -1,0 +1,360 @@
+{
+  "graph": {
+    "documents": 57601,
+    "nodes": 118338,
+    "edges": 569295,
+    "record_ids_sha256": "52e6978dc9b6dac6d8867bc6d8ed52c3e98e66fc7422bb1273e1ea1ce1116553",
+    "weighted_edges_sha256": "8250aea389261c1e500c88046823914dd87ad1d0a45f0b5815f9ef292f0686eb",
+    "coauthorship_construction_seconds": 2.9015805140370503,
+    "networkx_construction_seconds": 1.3097918269922957,
+    "igraph_construction_seconds": 0.21300984197296202
+  },
+  "protocol": {
+    "warmups_per_backend": 1,
+    "repetitions": 10,
+    "cpu_seed": 42,
+    "gpu_seed": "cuGraph default",
+    "resolution": 1.0,
+    "nmi_reference": "first timed networkx.community.louvain_communities partition",
+    "timing_scope": "Louvain on a resident graph, excluding construction and partition decoding",
+    "vram_scope": "Device-wide snapshots including allocator caches and other processes"
+  },
+  "environment": {
+    "os": "Linux-7.3.8-1-cachyos-x86_64-with-glibc2.39",
+    "cpu": "x86_64",
+    "python": "3.11.13",
+    "networkx": "3.5",
+    "python_louvain": "0.16",
+    "igraph": "1.0.0"
+  },
+  "backends": {
+    "networkx.community.louvain_communities": {
+      "mean_seconds": 12.732910795405042,
+      "sd_seconds": 0.42334069704689115,
+      "mean_modularity": 0.9010130743125113,
+      "mean_nmi": 1.0,
+      "samples": [
+        {
+          "louvain_seconds": 13.142715530004352,
+          "partition_decode_seconds": 0.013970989966765046,
+          "communities": 7902,
+          "modularity": 0.9010130743125113,
+          "nmi": 1.0
+        },
+        {
+          "louvain_seconds": 12.834911698999349,
+          "partition_decode_seconds": 0.014930343022570014,
+          "communities": 7902,
+          "modularity": 0.9010130743125113,
+          "nmi": 1.0
+        },
+        {
+          "louvain_seconds": 13.423977561003994,
+          "partition_decode_seconds": 0.02033393399324268,
+          "communities": 7902,
+          "modularity": 0.9010130743125113,
+          "nmi": 1.0
+        },
+        {
+          "louvain_seconds": 12.709175718016922,
+          "partition_decode_seconds": 0.01724825700512156,
+          "communities": 7902,
+          "modularity": 0.9010130743125113,
+          "nmi": 1.0
+        },
+        {
+          "louvain_seconds": 13.18565864104312,
+          "partition_decode_seconds": 0.017420571006368846,
+          "communities": 7902,
+          "modularity": 0.9010130743125113,
+          "nmi": 1.0
+        },
+        {
+          "louvain_seconds": 12.775771648972295,
+          "partition_decode_seconds": 0.020393776998389512,
+          "communities": 7902,
+          "modularity": 0.9010130743125113,
+          "nmi": 1.0
+        },
+        {
+          "louvain_seconds": 12.21576847700635,
+          "partition_decode_seconds": 0.01576569100143388,
+          "communities": 7902,
+          "modularity": 0.9010130743125113,
+          "nmi": 1.0
+        },
+        {
+          "louvain_seconds": 12.3051313959877,
+          "partition_decode_seconds": 0.015926872962154448,
+          "communities": 7902,
+          "modularity": 0.9010130743125113,
+          "nmi": 1.0
+        },
+        {
+          "louvain_seconds": 12.239732196030673,
+          "partition_decode_seconds": 0.016149270988535136,
+          "communities": 7902,
+          "modularity": 0.9010130743125113,
+          "nmi": 1.0
+        },
+        {
+          "louvain_seconds": 12.496265086985659,
+          "partition_decode_seconds": 0.01626442704582587,
+          "communities": 7902,
+          "modularity": 0.9010130743125113,
+          "nmi": 1.0
+        }
+      ]
+    },
+    "community.best_partition": {
+      "mean_seconds": 20.780478459689768,
+      "sd_seconds": 0.6079277870339653,
+      "mean_modularity": 0.9014414087104077,
+      "mean_nmi": 0.8987844751463245,
+      "samples": [
+        {
+          "louvain_seconds": 19.691940083983354,
+          "partition_decode_seconds": 2.3149768821895123e-06,
+          "communities": 7892,
+          "modularity": 0.9014414087104077,
+          "nmi": 0.8987844751463245
+        },
+        {
+          "louvain_seconds": 20.598837895027827,
+          "partition_decode_seconds": 0.0016088419943116605,
+          "communities": 7892,
+          "modularity": 0.9014414087104077,
+          "nmi": 0.8987844751463245
+        },
+        {
+          "louvain_seconds": 20.357710334006697,
+          "partition_decode_seconds": 0.001484258973505348,
+          "communities": 7892,
+          "modularity": 0.9014414087104077,
+          "nmi": 0.8987844751463245
+        },
+        {
+          "louvain_seconds": 21.33852901001228,
+          "partition_decode_seconds": 0.0016087720287032425,
+          "communities": 7892,
+          "modularity": 0.9014414087104077,
+          "nmi": 0.8987844751463245
+        },
+        {
+          "louvain_seconds": 21.737522874958813,
+          "partition_decode_seconds": 0.0015435999957844615,
+          "communities": 7892,
+          "modularity": 0.9014414087104077,
+          "nmi": 0.8987844751463245
+        },
+        {
+          "louvain_seconds": 21.13470208097715,
+          "partition_decode_seconds": 0.001585038029588759,
+          "communities": 7892,
+          "modularity": 0.9014414087104077,
+          "nmi": 0.8987844751463245
+        },
+        {
+          "louvain_seconds": 20.751785808999557,
+          "partition_decode_seconds": 0.0025955269811674953,
+          "communities": 7892,
+          "modularity": 0.9014414087104077,
+          "nmi": 0.8987844751463245
+        },
+        {
+          "louvain_seconds": 21.346656825975515,
+          "partition_decode_seconds": 0.0013084679958410561,
+          "communities": 7892,
+          "modularity": 0.9014414087104077,
+          "nmi": 0.8987844751463245
+        },
+        {
+          "louvain_seconds": 20.43994616699638,
+          "partition_decode_seconds": 0.0014225529739633203,
+          "communities": 7892,
+          "modularity": 0.9014414087104077,
+          "nmi": 0.8987844751463245
+        },
+        {
+          "louvain_seconds": 20.40715351596009,
+          "partition_decode_seconds": 0.0013371820095926523,
+          "communities": 7892,
+          "modularity": 0.9014414087104077,
+          "nmi": 0.8987844751463245
+        }
+      ]
+    },
+    "igraph.community_multilevel": {
+      "mean_seconds": 0.9132192727993242,
+      "sd_seconds": 0.02820613938275665,
+      "mean_modularity": 0.9011637775879813,
+      "mean_nmi": 0.8879130343499763,
+      "samples": [
+        {
+          "louvain_seconds": 0.9074907299946062,
+          "partition_decode_seconds": 0.0062687069876119494,
+          "communities": 7900,
+          "modularity": 0.9011637775879813,
+          "nmi": 0.8879130343499763
+        },
+        {
+          "louvain_seconds": 0.8730731700197794,
+          "partition_decode_seconds": 0.007467720017302781,
+          "communities": 7900,
+          "modularity": 0.9011637775879813,
+          "nmi": 0.8879130343499763
+        },
+        {
+          "louvain_seconds": 0.8765538479783572,
+          "partition_decode_seconds": 0.009349796047899872,
+          "communities": 7900,
+          "modularity": 0.9011637775879813,
+          "nmi": 0.8879130343499763
+        },
+        {
+          "louvain_seconds": 0.8954163839807734,
+          "partition_decode_seconds": 0.008758404001127928,
+          "communities": 7900,
+          "modularity": 0.9011637775879813,
+          "nmi": 0.8879130343499763
+        },
+        {
+          "louvain_seconds": 0.9242759019834921,
+          "partition_decode_seconds": 0.008845407981425524,
+          "communities": 7900,
+          "modularity": 0.9011637775879813,
+          "nmi": 0.8879130343499763
+        },
+        {
+          "louvain_seconds": 0.916416026011575,
+          "partition_decode_seconds": 0.008719090023078024,
+          "communities": 7900,
+          "modularity": 0.9011637775879813,
+          "nmi": 0.8879130343499763
+        },
+        {
+          "louvain_seconds": 0.8978639310225844,
+          "partition_decode_seconds": 0.0072027420392259955,
+          "communities": 7900,
+          "modularity": 0.9011637775879813,
+          "nmi": 0.8879130343499763
+        },
+        {
+          "louvain_seconds": 0.9439936440321617,
+          "partition_decode_seconds": 0.007301577017642558,
+          "communities": 7900,
+          "modularity": 0.9011637775879813,
+          "nmi": 0.8879130343499763
+        },
+        {
+          "louvain_seconds": 0.9531357489759102,
+          "partition_decode_seconds": 0.008293139981105924,
+          "communities": 7900,
+          "modularity": 0.9011637775879813,
+          "nmi": 0.8879130343499763
+        },
+        {
+          "louvain_seconds": 0.9439733439940028,
+          "partition_decode_seconds": 0.0074963130173273385,
+          "communities": 7900,
+          "modularity": 0.9011637775879813,
+          "nmi": 0.8879130343499763
+        }
+      ]
+    },
+    "cugraph.louvain": {
+      "mean_seconds": 0.20530085370410234,
+      "sd_seconds": 0.002548047153207639,
+      "mean_modularity": 0.8997531863084134,
+      "mean_nmi": 0.9002474480423689,
+      "samples": [
+        {
+          "louvain_seconds": 0.20839287602575496,
+          "partition_decode_seconds": 0.02149885898688808,
+          "communities": 8101,
+          "modularity": 0.8997531863084134,
+          "nmi": 0.9002474480423689
+        },
+        {
+          "louvain_seconds": 0.20053122600074857,
+          "partition_decode_seconds": 0.01977688499027863,
+          "communities": 8101,
+          "modularity": 0.8997531863084134,
+          "nmi": 0.9002474480423689
+        },
+        {
+          "louvain_seconds": 0.20867753098718822,
+          "partition_decode_seconds": 0.019209047954063863,
+          "communities": 8101,
+          "modularity": 0.8997531863084134,
+          "nmi": 0.9002474480423689
+        },
+        {
+          "louvain_seconds": 0.20686560700414702,
+          "partition_decode_seconds": 0.01986889698309824,
+          "communities": 8101,
+          "modularity": 0.8997531863084134,
+          "nmi": 0.9002474480423689
+        },
+        {
+          "louvain_seconds": 0.20326495199697092,
+          "partition_decode_seconds": 0.0213178499834612,
+          "communities": 8101,
+          "modularity": 0.8997531863084134,
+          "nmi": 0.9002474480423689
+        },
+        {
+          "louvain_seconds": 0.20567747397581115,
+          "partition_decode_seconds": 0.019816229003481567,
+          "communities": 8101,
+          "modularity": 0.8997531863084134,
+          "nmi": 0.9002474480423689
+        },
+        {
+          "louvain_seconds": 0.2064602550235577,
+          "partition_decode_seconds": 0.020189689996186644,
+          "communities": 8101,
+          "modularity": 0.8997531863084134,
+          "nmi": 0.9002474480423689
+        },
+        {
+          "louvain_seconds": 0.2033220180310309,
+          "partition_decode_seconds": 0.019962171965744346,
+          "communities": 8101,
+          "modularity": 0.8997531863084134,
+          "nmi": 0.9002474480423689
+        },
+        {
+          "louvain_seconds": 0.20600775495404378,
+          "partition_decode_seconds": 0.019799125962890685,
+          "communities": 8101,
+          "modularity": 0.8997531863084134,
+          "nmi": 0.9002474480423689
+        },
+        {
+          "louvain_seconds": 0.20380884304177016,
+          "partition_decode_seconds": 0.019884756999090314,
+          "communities": 8101,
+          "modularity": 0.8997531863084134,
+          "nmi": 0.9002474480423689
+        }
+      ],
+      "edge_upload_seconds": 0.042544637981336564,
+      "graph_construction_seconds": 0.10496104904450476,
+      "device_wide_used_vram_bytes": {
+        "before_upload": 1448935424,
+        "after_construction": 1484587008,
+        "after_benchmark": 1427963904
+      },
+      "cudf_version": "25.06.00",
+      "cugraph_version": "25.06.00",
+      "cupy_version": "13.4.1",
+      "cuda_runtime_version": 12080,
+      "cuda_driver_api_version": 13050,
+      "gpu_model": "NVIDIA GeForce RTX 2060",
+      "driver_inventory": [
+        "NVIDIA GeForce RTX 2060, 620.85.02"
+      ]
+    }
+  }
+}

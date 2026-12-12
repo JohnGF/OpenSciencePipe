@@ -220,7 +220,7 @@ python run_local.py
 For researchers and developers interested in the underlying methodology:
 
 - **Unified Macro-to-Micro Pipeline:** Bridges exploratory science mapping (VOSviewer, CiteSpace) and confirmatory meta-analysis (RevMan, `metafor`) under a single Pydantic schema ($\mathcal{P}_i$), eliminating manual intermediate file transfers.
-- **$>1{,}000\times$ GPU Acceleration:** Executes Louvain community detection and PageRank on graphs exceeding 50,000 publications in **0.84 seconds** using NVIDIA RAPIDS (`cuGraph`, `cuDF`) in device CSR memory (vs. $>28$ minutes on single-threaded CPU NetworkX).
+- **Optional GPU graph analytics.** RAPIDS provides GPU Louvain and PageRank. The [full B09 benchmark](tables/b09_full_graph_benchmark.json) compares Louvain on the same weighted graph using NetworkX, python-louvain, igraph, and cuGraph.
 - **Density-Based Noise Isolation:** Sentence-BERT embeddings clustered via HDBSCAN isolate peripheral literature into an explicit noise pool (**Topic $-1$**, averaging $32.1\%$ outlier rejection), maintaining high lexical topic diversity ($\overline{\text{TD}} = 0.80$) without forced assignment.
 - **Local Zero-Shot Screening:** Integrates local open-weight LLMs (Ollama `llama3.2:3b` at $T=0.0$) with structured JSON schemas, producing deterministic, auditable decisions with zero cloud API costs and zero private data leakage.
 - **Automated Publication Typesetting:** Assembles figures, formatted tables, and citations directly into camera-ready LaTeX manuscripts (`paper_scaffold.pdf`).
@@ -391,6 +391,12 @@ Each benchmark configuration in `data/benchmarks/*.json` records `corpus_provena
      ```bash
      uv run python scripts/run_head_to_head_baselines.py
      ```
+
+4. **Full B09 graph Louvain.** Run inside a CUDA-enabled Python environment with the pipeline dependencies, `igraph==1.0.0`, and RAPIDS (`cudf`, `cugraph`, `cupy`). Restore `data/paper3_clean_corpus.csv` or pass the archived gzip CSV directly.
+   ```bash
+   python scripts/run_b09_full_graph_benchmark.py --corpus data/paper3_clean_corpus.csv
+   ```
+   The script checks the frozen record IDs and graph size, then writes `tables/tab_b09_scalability.tex` and `tables/b09_full_graph_benchmark.json`. For a CPU-only rerun, pass `--cpu-only --json /tmp/b09_cpu.json --table /tmp/b09_cpu.tex` to keep the full benchmark outputs available.
 
 ---
 

@@ -1,0 +1,17 @@
+\begin{table}[htbp]
+\centering
+\caption{Weighted Louvain on B09 (118,338 nodes and 569,295 edges). Times exclude graph construction and partition decoding. Means and sample standard deviations use ten runs after one warm-up. NMI uses the first timed NetworkX partition as reference.}
+\label{tab:b09-scalability}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrr}
+\toprule
+Implementation & Louvain (s) & Mean $Q$ & Mean NMI & Upload (s) \\
+\midrule
+\texttt{networkx.community.louvain\_communities} & 12.7329 $\pm$ 0.4233 & 0.9010 & 1.0000 & -- \\
+\texttt{community.best\_partition} & 20.7805 $\pm$ 0.6079 & 0.9014 & 0.8988 & -- \\
+\texttt{igraph.community\_multilevel} & 0.9132 $\pm$ 0.0282 & 0.9012 & 0.8879 & -- \\
+\texttt{cugraph.louvain} & 0.2053 $\pm$ 0.0025 & 0.8998 & 0.9002 & 0.0425 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
