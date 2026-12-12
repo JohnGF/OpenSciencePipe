@@ -1,0 +1,29 @@
+{
+  "corpus": "data/paper3_clean_corpus.csv",
+  "documents": 57601,
+  "citing_ids": 29040,
+  "cited_ids": 492225,
+  "cited_ids_with_edges": 492145,
+  "reference_links": 1289983,
+  "co_citation_edges": 42152839,
+  "pair_contributions": 46606106,
+  "csv_load_seconds": 1.6456660680123605,
+  "reference_extraction_seconds": 3.1704853189876303,
+  "scipy_incidence_construction_seconds": 1.4652521699899808,
+  "scipy_projection_seconds": 9.495725614018738,
+  "pipeline_edge_dataframe_seconds": 42.458940225013066,
+  "gpu": {
+    "edges": 42152839,
+    "projection_seconds": 12.789861646830104,
+    "upload_seconds": 0.3236871710396372,
+    "download_seconds": 0.09306526608997956,
+    "block_rows": 8192,
+    "cupy": "13.4.1",
+    "cuda": 12080,
+    "device": "NVIDIA GeForce RTX 2060"
+  },
+  "python": "3.11.13",
+  "scipy": "1.15.2",
+  "os": "Linux-7.3.8-1-cachyos-x86_64-with-glibc2.39",
+  "timing_scope": "One full run per path. Every positive-weight unordered pair is kept. CSV edge export, graph analytics, layout, and output validation are outside the timed phases. The pipeline edge DataFrame includes metadata. Direct library outputs use numeric sparse matrices."
+}

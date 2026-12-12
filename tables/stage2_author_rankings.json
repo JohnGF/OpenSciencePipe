@@ -1,0 +1,42 @@
+{
+  "B14_surnames_accent_folded": {
+    "cutoff_count": 2,
+    "authors_above_cutoff": 2,
+    "authors_tied_at_cutoff": 45,
+    "slots_at_cutoff": 8,
+    "minimum_overlap": 1,
+    "maximum_overlap": 5
+  },
+  "climate_scopus_name_strings": {
+    "cutoff_count": 3,
+    "authors_above_cutoff": 2,
+    "authors_tied_at_cutoff": 15,
+    "slots_at_cutoff": 8,
+    "minimum_overlap": 3,
+    "maximum_overlap": 10
+  },
+  "climate_scopus_ids": {
+    "cutoff_count": 3,
+    "authors_above_cutoff": 3,
+    "authors_tied_at_cutoff": 18,
+    "slots_at_cutoff": 7,
+    "minimum_overlap": 3,
+    "maximum_overlap": 10
+  },
+  "examples": {
+    "7102886537": {
+      "variants": {
+        "chandler, mark": 5,
+        "chandler, mark a.": 1
+      },
+      "combined_count": 6
+    },
+    "57219926561": {
+      "variants": {
+        "carroll steward, kimberly": 3,
+        "carroll steward, kim": 1
+      },
+      "combined_count": 4
+    }
+  }
+}

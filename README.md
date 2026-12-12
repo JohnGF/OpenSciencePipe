@@ -221,6 +221,7 @@ For researchers and developers interested in the underlying methodology:
 
 - **Unified Macro-to-Micro Pipeline:** Bridges exploratory science mapping (VOSviewer, CiteSpace) and confirmatory meta-analysis (RevMan, `metafor`) under a single Pydantic schema ($\mathcal{P}_i$), eliminating manual intermediate file transfers.
 - **Optional GPU graph analytics.** RAPIDS provides GPU Louvain and PageRank. The [full B09 benchmark](tables/b09_full_graph_benchmark.json) compares Louvain on the same weighted graph using NetworkX, python-louvain, igraph, and cuGraph.
+- **CPU co-citation.** The pipeline uses SciPy sparse projection to build weighted co-citation edges. In the [B09 construction pilot](tables/b09_cocitation_benchmark.json), direct SciPy built the full sparse graph faster than the tested CuPy path on the RTX 2060. [Benchmark script](scripts/run_b09_cocitation_benchmark.py)
 - **Density-Based Noise Isolation:** Sentence-BERT embeddings clustered via HDBSCAN isolate peripheral literature into an explicit noise pool (**Topic $-1$**, averaging $32.1\%$ outlier rejection), maintaining high lexical topic diversity ($\overline{\text{TD}} = 0.80$) without forced assignment.
 - **Local Zero-Shot Screening:** Integrates local open-weight LLMs (Ollama `llama3.2:3b` at $T=0.0$) with structured JSON schemas, producing deterministic, auditable decisions with zero cloud API costs and zero private data leakage.
 - **Automated Publication Typesetting:** Assembles figures, formatted tables, and citations directly into camera-ready LaTeX manuscripts (`paper_scaffold.pdf`).
@@ -367,36 +368,27 @@ uv run biblio-pipeline --config author_a/run_config.json --fetch-missing --outpu
 uv run biblio-pipeline --config author_a/run_config.json --sources web_of_science,scopus --merge-file author_a/data/publication_dataset.csv --output outputs/combined
 ```
 
-### Reproducing Manuscript Tables (Tables 5–7)
+### Reproducing the Paper 4 Tables
 
-Each benchmark configuration in `data/benchmarks/*.json` records `corpus_provenance` (`harvest_date`, `sources`, `total_records`, `records_with_abstract`, and frozen `record_ids`).
+Download the replication ZIP from the [v1.1.1 archive](https://doi.org/10.5281/zenodo.24322866). From the repository root, restore only the benchmark corpora and saved outputs.
 
-1. **Table 5 (Clustering Quality, Full-Corpus $C_{\text{NPMI}}$, and Country Concordance vs. Naive Baseline):**
-   ```bash
-   uv run python scripts/regenerate_table5.py
-   ```
-2. **Table 6 (Thematic Validation via Thresholded Hungarian Matching & Permutation Baseline):**
-   ```bash
-   uv run python scripts/evaluate_thematic_validation.py
-   ```
-   Reads published cluster definitions strictly from `data/benchmarks/*.json` (`scientometrics.clusters`).
-3. **Table 7 (5-Seed Classical LDA vs. BERTopic and CPU NetworkX vs. GPU cuGraph Louvain):**
-   - **With GPU (`cuGraph` + `cudf`) inside the RAPIDS container (recommended):**
-     ```bash
-     podman build -t biblio-pipeline -f Containerfile .
-     bash scripts/start_dev_container.sh
-     podman exec -u 0 biblio-dev python scripts/run_head_to_head_baselines.py
-     ```
-   - **CPU-only host (runs 5-seed LDA + NetworkX CPU Louvain):**
-     ```bash
-     uv run python scripts/run_head_to_head_baselines.py
-     ```
+```bash
+unzip -n /path/to/opensciencepipe_qss_replication_v1.1.1.zip 'data/collected_*.csv' 'outputs/*'
+make tables
+```
 
-4. **Full B09 graph Louvain.** Run inside a CUDA-enabled Python environment with the pipeline dependencies, `igraph==1.0.0`, and RAPIDS (`cudf`, `cugraph`, `cupy`). Restore `data/paper3_clean_corpus.csv` or pass the archived gzip CSV directly.
-   ```bash
-   python scripts/run_b09_full_graph_benchmark.py --corpus data/paper3_clean_corpus.csv
-   ```
-   The script checks the frozen record IDs and graph size, then writes `tables/tab_b09_scalability.tex` and `tables/b09_full_graph_benchmark.json`. For a CPU-only rerun, pass `--cpu-only --json /tmp/b09_cpu.json --table /tmp/b09_cpu.tex` to keep the full benchmark outputs available.
+`make tables` renders the revised thematic comparison and sensitivity tables from the saved five-seed results and installs the full-graph Louvain table. The archive topic exports remain available for the seed-42 comparison.
+
+To rerun the six shared-input thematic comparisons, install the pipeline dependencies and make the `all-MiniLM-L6-v2` model available locally or through Hugging Face. Then run:
+
+```bash
+uv run python scripts/evaluate_stability_and_disambiguation.py --task stability
+make tables
+```
+
+The optional `--check-archive` flag fails if seed 42 differs from the archived topic exports. The revised paper reports the new shared-input runs and records those differences in the JSON.
+
+The older replication ZIP does not contain the 57,601-record B09 corpus. Restore the frozen `paper3_clean_corpus.csv` separately or pass its archived gzip CSV to `--corpus`. The [Louvain benchmark](scripts/run_b09_full_graph_benchmark.py) uses `igraph==1.0.0` plus cuDF, cuGraph, and CuPy for the GPU comparison. To collect CPU-only results, pass `--cpu-only --json /tmp/b09_cpu.json --table /tmp/b09_cpu.tex`. The [co-citation benchmark](scripts/run_b09_cocitation_benchmark.py) uses SciPy for the CPU paths and CuPy for the GPU pilot.
 
 ---
 

@@ -89,7 +89,7 @@ class BERTopicPipeline:
             .alias("standardized_word")
         )
 
-    def _build_bertopic(self, n_docs: int, min_cluster_size: int = 10) -> BERTopic:
+    def _build_bertopic(self, n_docs: int, min_cluster_size: int = 10, *, seed: int = 42) -> BERTopic:
         """Builds a deterministic BERTopic instance sized to the corpus."""
         from sklearn.feature_extraction.text import CountVectorizer
 
@@ -104,7 +104,7 @@ class BERTopicPipeline:
                 n_neighbors=n_neighbors,
                 min_dist=0.0,
                 metric="cosine",
-                random_state=42,
+                random_state=seed,
             )
             hdbscan_model = HDBSCAN(
                 min_cluster_size=min_cluster_size,
@@ -120,7 +120,7 @@ class BERTopicPipeline:
                 n_neighbors=n_neighbors,
                 min_dist=0.0,
                 metric="cosine",
-                random_state=42,
+                random_state=seed,
             )
             hdbscan_model = CPU_HDBSCAN(
                 min_cluster_size=min_cluster_size,

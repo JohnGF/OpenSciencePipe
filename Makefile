@@ -2,6 +2,8 @@
 
 # Project Directories & Datasets
 OUT_DIR ?= pipeline_results_37k
+PYTHON ?= python3
+PAPER_TABLES ?= manuscripts/paper4_opensciencepipe_landmark/tables
 DATASET_FILE ?= data/collected_EEG_master_merged.csv
 
 # Container Configuration (Modular, No Hardcoded Flags)
@@ -16,7 +18,7 @@ LIMIT ?= 100
 START_YEAR ?= 2020
 END_YEAR ?= 2025
 
-.PHONY: help scaffold container-scaffold pipeline container-pipeline container-query clean
+.PHONY: tables help scaffold container-scaffold pipeline container-pipeline container-query clean
 
 help:
 	@echo "========================================================================"
@@ -39,6 +41,11 @@ help:
 	@echo "    GPU_FLAGS             - Container GPU settings (default: $(GPU_FLAGS))"
 	@echo "    MOUNT_FLAGS           - Container volume mounts (default: $(MOUNT_FLAGS))"
 	@echo "========================================================================"
+
+tables:
+	$(PYTHON) scripts/render_thematic_seed_tables.py --output-dir tables
+	$(PYTHON) scripts/render_thematic_seed_tables.py --output-dir "$(PAPER_TABLES)"
+	cp tables/tab_b09_scalability.tex "$(PAPER_TABLES)/"
 
 scaffold:
 	@echo "[+] Regenerating analysis figures from dataset..."

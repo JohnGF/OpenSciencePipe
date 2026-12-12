@@ -50,3 +50,13 @@ jobs:
       - name: Validate syntax and imports
         run: |
           python -m py_compile $(find src/ -name "*.py")
+
+  citation-metadata:
+    name: Paper 4 citation metadata
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python scripts/check_bib_against_crossref.py

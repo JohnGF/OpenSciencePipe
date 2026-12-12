@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 """
 Evaluates:
-1. F3a: Multi-seed BERTopic/UMAP stability (seeds 42..46) on B04, B07, B10.
-2. F3b: Outlier sample extraction on B08 (56.5% outliers) for qualitative audit.
+1. F3a: Multi-seed BERTopic/UMAP stability (seeds 42..46) on the six thematic benchmarks with published clusters.
+2. F3b: Keyword screening of sampled B08 outliers.
 3. F6: Author disambiguation split & merge rates on an ORCID-linked OpenAlex sample.
 """
 
+import argparse
+import hashlib
+from importlib.metadata import version
+import platform
 import os
 import sys
 import json
@@ -13,93 +17,169 @@ import httpx
 import numpy as np
 import pandas as pd
 from collections import defaultdict
-from bertopic import BERTopic
-from umap import UMAP
-from hdbscan import HDBSCAN
 from sentence_transformers import SentenceTransformer
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+from src.core.nlp import BERTopicPipeline
 from src.core.disambiguation import AuthorDisambiguator
-from scripts.evaluate_clustering_benchmarks import compute_topic_diversity
-from scripts.evaluate_thematic_validation import tokenize_keywords, match_topics_to_clusters
+from scripts.evaluate_clustering_benchmarks import compute_topic_diversity, compute_cv_coherence_approx
+from scripts.run_head_to_head_baselines import run_lda_on_texts
+from scripts.evaluate_thematic_validation import (
+    BENCHMARK_SLUGS, load_extracted_topics, tokenize_keywords, match_topics_to_clusters,
+)
 
 SEEDS = [42, 43, 44, 45, 46]
 
 
-def eval_bertopic_stability():
-    print("=" * 80)
-    print("F3a: MULTI-SEED BERTOPIC STABILITY (5 UMAP SEEDS: 42..46)")
-    print("=" * 80)
-    embedder = SentenceTransformer("all-MiniLM-L6-v2")
-    targets = [
-        ("B04", "benchmark_blockchain_vosviewer"),
-        ("B07", "benchmark_digital_transformation_kraus2021"),
-        ("B10", "benchmark_genai_education_vosviewer"),
+def score_terms(words, clusters):
+    sets = [tokenize_keywords(terms) for terms in words]
+    _, matches, _ = match_topics_to_clusters(sets, clusters, threshold=0.10)
+    from scipy.optimize import linear_sum_assignment
+
+    overlap = np.array([
+        [len(a & b) / min(len(a), len(b)) if a and b else 0.0 for b in clusters]
+        for a in sets
+    ])
+    if overlap.size:
+        rows, cols = linear_sum_assignment(-overlap)
+        overlap_recovery = int(np.count_nonzero(overlap[rows, cols] >= 0.10))
+    else:
+        overlap_recovery = 0
+    return {
+        "topics": len(words),
+        "td": round(compute_topic_diversity(words), 4),
+        "recovered_clusters": len(matches),
+        "overlap_coefficient_recovered": overlap_recovery,
+    }
+
+
+def fit_topics(pipeline, texts, embeddings, seed, min_cluster_size=10, *, embedder):
+    model = pipeline._build_bertopic(len(texts), min_cluster_size=min_cluster_size, seed=seed)
+    model.embedding_model = embedder
+    assignments, _ = model.fit_transform(texts, embeddings=embeddings)
+    words = [
+        [word for word, _ in model.get_topic(topic)[:10]]
+        for topic in model.get_topic_info().loc[lambda info: info["Topic"] != -1, "Topic"]
     ]
-    for bid, slug in targets:
-        df = pd.read_csv(f"data/collected_{slug}.csv")
-        texts = [
-            f"{t}. {a}".strip()
-            for t, a in zip(df["Title"].fillna("").astype(str), df["Abstract"].fillna("").astype(str))
-            if a.strip()
-        ]
+    return np.asarray(assignments), words, type(model.umap_model).__module__
+
+
+def eval_bertopic_stability(output, check_archive=False):
+    pipeline = BERTopicPipeline()
+    embedder = SentenceTransformer(pipeline.model_name)
+    targets = {"B04", "B07", "B08", "B12", "B16", "B17"}
+    results = {}
+    for bid, _, slug in BENCHMARK_SLUGS:
+        if bid not in targets:
+            continue
+        corpus = f"data/collected_{slug}.csv"
+        # Mirror analysis_orchestrator: BERTopic receives non-null abstracts.
+        texts = pd.read_csv(corpus)["Abstract"].dropna().tolist()
         embeddings = embedder.encode(texts, show_progress_bar=False)
-
-        with open(f"data/benchmarks/{slug}.json", "r", encoding="utf-8") as f:
-            b_meta = json.load(f)
-        clusters = b_meta.get("scientometrics", {}).get("clusters", [])
-        cluster_sets = [tokenize_keywords(c["keywords"]) for c in clusters] if clusters else []
-
-        ks, tds, outs, crs = [], [], [], []
+        with open(f"data/benchmarks/{slug}.json", encoding="utf-8") as file:
+            clusters = json.load(file)["scientometrics"]["clusters"]
+        cluster_sets = [tokenize_keywords(cluster["keywords"]) for cluster in clusters]
+        topic_path = f"outputs/pipeline_results_{slug}/topic_info.csv"
+        archived = pd.read_csv(topic_path)
+        archived_topics = load_extracted_topics(topic_path)
+        expected = {
+            "documents": int(archived["Count"].sum()),
+            "topics": len(archived_topics),
+            "td": round(compute_topic_diversity([topic["words"] for topic in archived_topics]), 4),
+            "outlier_pct": round(
+                100 * archived.loc[archived["Topic"] == -1, "Count"].sum() / archived["Count"].sum(), 1
+            ),
+        }
+        runs = []
         for seed in SEEDS:
-            umap_model = UMAP(n_neighbors=15, n_components=5, min_dist=0.0, metric="cosine", random_state=seed)
-            hdbscan_model = HDBSCAN(min_cluster_size=10, metric="euclidean", cluster_selection_method="eom", prediction_data=False)
-            topic_model = BERTopic(umap_model=umap_model, hdbscan_model=hdbscan_model, verbose=False)
-            topics, _ = topic_model.fit_transform(texts, embeddings=embeddings)
+            assignments, words, umap_backend = fit_topics(pipeline, texts, embeddings, seed, embedder=embedder)
+            matched_docs = [text for text, topic in zip(texts, assignments) if topic != -1]
+            lda_words = run_lda_on_texts(texts, len(clusters), seed)
+            lda = score_terms(lda_words, cluster_sets)
+            lda["npmi"] = compute_cv_coherence_approx(lda_words, texts)
+            runs.append({
+                "seed": seed,
+                "documents": len(texts),
+                "outlier_pct": round(100 * int(np.count_nonzero(assignments == -1)) / len(texts), 1),
+                **score_terms(words, cluster_sets),
+                "npmi": compute_cv_coherence_approx(words, texts),
+                "lda_published_k": lda,
+                "lda_non_outliers": (
+                    score_terms(run_lda_on_texts(matched_docs, len(clusters), seed), cluster_sets)
+                    if len(matched_docs) >= len(clusters) else None
+                ),
+                "lda_matched_k": (
+                    score_terms(run_lda_on_texts(texts, len(words), seed), cluster_sets)
+                    if words else None
+                ),
+            })
+        assignments, words, _ = fit_topics(pipeline, texts, embeddings, SEEDS[0], min_cluster_size=3, embedder=embedder)
+        ablation = {
+            **score_terms(words, cluster_sets),
+            "outlier_pct": round(100 * int(np.count_nonzero(assignments == -1)) / len(texts), 1),
+        }
+        differences = {
+            key: {"archived": value, "rerun": runs[0][key]}
+            for key, value in expected.items() if value != runs[0][key]
+        }
+        results[bid] = {
+            "corpus": corpus,
+            "abstracts_sha256": hashlib.sha256(json.dumps(texts, ensure_ascii=False).encode()).hexdigest(),
+            "published_clusters": len(clusters),
+            "archived_seed_42": expected,
+            "seed_42_differences": differences,
+            "runs": runs,
+            "mcl3_seed_42": ablation,
+        }
+        print(f"{bid} seed 42 differences: {differences or 'none'}", flush=True)
 
-            info = topic_model.get_topic_info()
-            valid = info[info["Topic"] != -1]
-            k_val = int(len(valid))
-            out_cnt = int(info[info["Topic"] == -1]["Count"].sum())
-            out_pct = 100.0 * out_cnt / len(texts)
-
-            t_words = []
-            for tid in valid["Topic"]:
-                words = [w for w, _ in topic_model.get_topic(int(tid))[:10]]
-                t_words.append(words)
-            td_val = compute_topic_diversity(t_words, top_k=10)
-
-            ks.append(k_val)
-            tds.append(td_val)
-            outs.append(out_pct)
-            if cluster_sets:
-                t_sets = [tokenize_keywords(w) for w in t_words]
-                _, rec_h, _ = match_topics_to_clusters(t_sets, cluster_sets, threshold=0.10)
-                crs.append(100.0 * len(rec_h) / len(cluster_sets))
-
-        cr_str = f", CR={np.mean(crs):.1f}%+/-{np.std(crs):.1f}%" if crs else ""
-        print(
-            f"{bid} (N_abs={len(texts)}): K={np.mean(ks):.2f}+/-{np.std(ks):.2f} (range {min(ks)}-{max(ks)}), "
-            f"TD={np.mean(tds):.4f}+/-{np.std(tds):.4f}, Out={np.mean(outs):.1f}%+/-{np.std(outs):.1f}%{cr_str}"
-        )
+    cluster_count = sum(row["published_clusters"] for row in results.values())
+    recovery = [
+        sum(row["runs"][i]["recovered_clusters"] for row in results.values())
+        for i in range(len(SEEDS))
+    ]
+    report = {
+        "environment": {
+            "python": platform.python_version(),
+            "packages": {name: version(name) for name in (
+                "bertopic", "sentence-transformers", "umap-learn", "hdbscan", "scikit-learn",
+                "numpy", "pandas", "torch",
+            )},
+        },
+        "embedding_model": pipeline.model_name,
+        "embedding_device": str(embedder.device),
+        "umap_backend": umap_backend,
+        "seeds": SEEDS,
+        "benchmarks": results,
+        "recovery": {
+            "published_clusters": cluster_count,
+            "recovered_per_seed": recovery,
+            "mean_pct": float(np.mean(recovery) * 100 / cluster_count),
+            "sample_sd_pct": float(np.std(recovery, ddof=1) * 100 / cluster_count),
+        },
+    }
+    with open(output, "w", encoding="utf-8") as file:
+        json.dump(report, file, indent=2)
+        file.write("\n")
+    mismatches = [bid for bid, row in results.items() if row["seed_42_differences"]]
+    if mismatches and check_archive:
+        raise SystemExit(f"Seed 42 did not reproduce archived topic summaries for {', '.join(mismatches)}. See {output}.")
 
 
 def eval_b08_outlier_audit():
     print("\n" + "=" * 80)
-    print("F3b: SECOND OUTLIER AUDIT ON B08 (DISTANCE LEARNING, 56.5% OUTLIERS)")
+    print("F3b: B08 OUTLIER KEYWORD SCREEN (DISTANCE LEARNING)")
     print("=" * 80)
     df = pd.read_csv("data/collected_benchmark_distance_learning_landscape.csv")
     texts = [
         (str(t).strip(), str(a).strip())
-        for t, a in zip(df["Title"].fillna(""), df["Abstract"].fillna(""))
-        if str(a).strip()
+        for t, a in zip(df["Title"].fillna(""), df["Abstract"])
+        if pd.notna(a)
     ]
     embedder = SentenceTransformer("all-MiniLM-L6-v2")
-    raw_docs = [f"{t}. {a}" for t, a in texts]
+    raw_docs = [str(abstract) for abstract in df["Abstract"].dropna()]
     embeddings = embedder.encode(raw_docs, show_progress_bar=False)
-    umap_model = UMAP(n_neighbors=15, n_components=5, min_dist=0.0, metric="cosine", random_state=42)
-    hdbscan_model = HDBSCAN(min_cluster_size=10, metric="euclidean", cluster_selection_method="eom")
-    topic_model = BERTopic(umap_model=umap_model, hdbscan_model=hdbscan_model, verbose=False)
+    topic_model = BERTopicPipeline()._build_bertopic(len(raw_docs))
     topics, _ = topic_model.fit_transform(raw_docs, embeddings=embeddings)
 
     out_indices = [i for i, t in enumerate(topics) if t == -1]
@@ -203,6 +283,14 @@ def eval_author_disambiguation_orcid():
 
 
 if __name__ == "__main__":
-    eval_bertopic_stability()
-    eval_b08_outlier_audit()
-    eval_author_disambiguation_orcid()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--task", choices=("stability", "keyword-screen", "orcid", "all"), default="all")
+    parser.add_argument("--check-archive", action="store_true")
+    parser.add_argument("--output", default="tables/thematic_seed_stability.json")
+    args = parser.parse_args()
+    if args.task in ("stability", "all"):
+        eval_bertopic_stability(args.output, check_archive=args.check_archive)
+    if args.task in ("keyword-screen", "all"):
+        eval_b08_outlier_audit()
+    if args.task in ("orcid", "all"):
+        eval_author_disambiguation_orcid()

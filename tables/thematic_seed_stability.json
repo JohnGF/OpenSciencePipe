@@ -1,0 +1,1113 @@
+{
+  "environment": {
+    "python": "3.12.13",
+    "packages": {
+      "bertopic": "0.17.4",
+      "sentence-transformers": "6.1.0",
+      "umap-learn": "0.5.12",
+      "hdbscan": "0.8.44",
+      "scikit-learn": "1.9.1",
+      "numpy": "2.5.4",
+      "pandas": "3.0.6",
+      "torch": "2.6.0+cu124"
+    }
+  },
+  "embedding_model": "all-MiniLM-L6-v2",
+  "embedding_device": "cpu",
+  "umap_backend": "umap.umap_",
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "benchmarks": {
+    "B07": {
+      "corpus": "data/collected_benchmark_digital_transformation_kraus2021.csv",
+      "abstracts_sha256": "0a89975bcdbd2c2a1ab9abd633766a9cf923fe4ecc8106e289c42546f7c71e85",
+      "published_clusters": 3,
+      "archived_seed_42": {
+        "documents": 221,
+        "topics": 5,
+        "td": 0.74,
+        "outlier_pct": 48.9
+      },
+      "seed_42_differences": {
+        "documents": {
+          "archived": 221,
+          "rerun": 224
+        },
+        "topics": {
+          "archived": 5,
+          "rerun": 2
+        },
+        "td": {
+          "archived": 0.74,
+          "rerun": 0.75
+        },
+        "outlier_pct": {
+          "archived": 48.9,
+          "rerun": 26.8
+        }
+      },
+      "runs": [
+        {
+          "seed": 42,
+          "documents": 224,
+          "outlier_pct": 26.8,
+          "topics": 2,
+          "td": 0.75,
+          "recovered_clusters": 1,
+          "overlap_coefficient_recovered": 2,
+          "npmi": 0.11097351242526166,
+          "lda_published_k": {
+            "topics": 3,
+            "td": 0.5667,
+            "recovered_clusters": 1,
+            "overlap_coefficient_recovered": 2,
+            "npmi": 0.13055917316171514
+          },
+          "lda_non_outliers": {
+            "topics": 3,
+            "td": 0.6667,
+            "recovered_clusters": 1,
+            "overlap_coefficient_recovered": 2
+          },
+          "lda_matched_k": {
+            "topics": 2,
+            "td": 0.8,
+            "recovered_clusters": 1,
+            "overlap_coefficient_recovered": 2
+          }
+        },
+        {
+          "seed": 43,
+          "documents": 224,
+          "outlier_pct": 58.0,
+          "topics": 4,
+          "td": 0.75,
+          "recovered_clusters": 2,
+          "overlap_coefficient_recovered": 2,
+          "npmi": 0.18187811289879757,
+          "lda_published_k": {
+            "topics": 3,
+            "td": 0.7,
+            "recovered_clusters": 0,
+            "overlap_coefficient_recovered": 2,
+            "npmi": 0.03957991308377023
+          },
+          "lda_non_outliers": {
+            "topics": 3,
+            "td": 0.6333,
+            "recovered_clusters": 0,
+            "overlap_coefficient_recovered": 2
+          },
+          "lda_matched_k": {
+            "topics": 4,
+            "td": 0.65,
+            "recovered_clusters": 0,
+            "overlap_coefficient_recovered": 1
+          }
+        },
+        {
+          "seed": 44,
+          "documents": 224,
+          "outlier_pct": 47.8,
+          "topics": 4,
+          "td": 0.75,
+          "recovered_clusters": 1,
+          "overlap_coefficient_recovered": 2,
+          "npmi": 0.15894015813862297,
+          "lda_published_k": {
+            "topics": 3,
+            "td": 0.6,
+            "recovered_clusters": 1,
+            "overlap_coefficient_recovered": 2,
+            "npmi": 0.11325317625500382
+          },
+          "lda_non_outliers": {
+            "topics": 3,
+            "td": 0.5667,
+            "recovered_clusters": 1,
+            "overlap_coefficient_recovered": 2
+          },
+          "lda_matched_k": {
+            "topics": 4,
+            "td": 0.575,
+            "recovered_clusters": 2,
+            "overlap_coefficient_recovered": 2
+          }
+        },
+        {
+          "seed": 45,
+          "documents": 224,
+          "outlier_pct": 46.4,
+          "topics": 4,
+          "td": 0.7,
+          "recovered_clusters": 1,
+          "overlap_coefficient_recovered": 2,
+          "npmi": 0.128922540361122,
+          "lda_published_k": {
+            "topics": 3,
+            "td": 0.7,
+            "recovered_clusters": 0,
+            "overlap_coefficient_recovered": 2,
+            "npmi": 0.0998951781557269
+          },
+          "lda_non_outliers": {
+            "topics": 3,
+            "td": 0.6333,
+            "recovered_clusters": 1,
+            "overlap_coefficient_recovered": 2
+          },
+          "lda_matched_k": {
+            "topics": 4,
+            "td": 0.625,
+            "recovered_clusters": 1,
+            "overlap_coefficient_recovered": 1
+          }
+        },
+        {
+          "seed": 46,
+          "documents": 224,
+          "outlier_pct": 40.2,
+          "topics": 2,
+          "td": 0.7,
+          "recovered_clusters": 0,
+          "overlap_coefficient_recovered": 1,
+          "npmi": 0.11979481003998918,
+          "lda_published_k": {
+            "topics": 3,
+            "td": 0.6,
+            "recovered_clusters": 1,
+            "overlap_coefficient_recovered": 2,
+            "npmi": 0.11267831955449291
+          },
+          "lda_non_outliers": {
+            "topics": 3,
+            "td": 0.6667,
+            "recovered_clusters": 0,
+            "overlap_coefficient_recovered": 2
+          },
+          "lda_matched_k": {
+            "topics": 2,
+            "td": 0.7,
+            "recovered_clusters": 0,
+            "overlap_coefficient_recovered": 2
+          }
+        }
+      ],
+      "mcl3_seed_42": {
+        "topics": 23,
+        "td": 0.7652,
+        "recovered_clusters": 2,
+        "overlap_coefficient_recovered": 3,
+        "outlier_pct": 20.5
+      }
+    },
+    "B12": {
+      "corpus": "data/collected_benchmark_microplastics_soil.csv",
+      "abstracts_sha256": "6722687eb0056bf9df8534b6d1661777abe1990fffdd9fec0026ff189d642d47",
+      "published_clusters": 6,
+      "archived_seed_42": {
+        "documents": 133,
+        "topics": 2,
+        "td": 0.9,
+        "outlier_pct": 0.8
+      },
+      "seed_42_differences": {
+        "documents": {
+          "archived": 133,
+          "rerun": 141
+        },
+        "outlier_pct": {
+          "archived": 0.8,
+          "rerun": 0.0
+        }
+      },
+      "runs": [
+        {
+          "seed": 42,
+          "documents": 141,
+          "outlier_pct": 0.0,
+          "topics": 2,
+          "td": 0.9,
+          "recovered_clusters": 0,
+          "overlap_coefficient_recovered": 2,
+          "npmi": 0.12881608355370608,
+          "lda_published_k": {
+            "topics": 6,
+            "td": 0.7333,
+            "recovered_clusters": 0,
+            "overlap_coefficient_recovered": 5,
+            "npmi": 0.043375218884760425
+          },
+          "lda_non_outliers": {
+            "topics": 6,
+            "td": 0.7333,
+            "recovered_clusters": 0,
+            "overlap_coefficient_recovered": 5
+          },
+          "lda_matched_k": {
+            "topics": 2,
+            "td": 0.95,
+            "recovered_clusters": 0,
+            "overlap_coefficient_recovered": 2
+          }
+        },
+        {
+          "seed": 43,
+          "documents": 141,
+          "outlier_pct": 0.0,
+          "topics": 2,
+          "td": 0.9,
+          "recovered_clusters": 0,
+          "overlap_coefficient_recovered": 2,
+          "npmi": 0.12881608355370608,
+          "lda_published_k": {
+            "topics": 6,
+            "td": 0.6667,
+            "recovered_clusters": 0,
+            "overlap_coefficient_recovered": 5,
+            "npmi": 0.050957744608641796
+          },
+          "lda_non_outliers": {
+            "topics": 6,
+            "td": 0.6667,
+            "recovered_clusters": 0,
+            "overlap_coefficient_recovered": 5
+          },
+          "lda_matched_k": {
+            "topics": 2,
+            "td": 0.9,
+            "recovered_clusters": 0,
+            "overlap_coefficient_recovered": 2
+          }
+        },
+        {
+          "seed": 44,
+          "documents": 141,
+          "outlier_pct": 0.0,
+          "topics": 2,
+          "td": 0.9,
+          "recovered_clusters": 0,
+          "overlap_coefficient_recovered": 2,
+          "npmi": 0.12881608355370608,
+          "lda_published_k": {
+            "topics": 6,
+            "td": 0.75,
+            "recovered_clusters": 0,
+            "overlap_coefficient_recovered": 5,
+            "npmi": 0.12319993123724188
+          },
+          "lda_non_outliers": {
+            "topics": 6,
+            "td": 0.75,
+            "recovered_clusters": 0,
+            "overlap_coefficient_recovered": 5
+          },
+          "lda_matched_k": {
+            "topics": 2,
+            "td": 0.9,
+            "recovered_clusters": 0,
+            "overlap_coefficient_recovered": 2
+          }
+        },
+        {
+          "seed": 45,
+          "documents": 141,
+          "outlier_pct": 0.0,
+          "topics": 2,
+          "td": 0.9,
+          "recovered_clusters": 0,
+          "overlap_coefficient_recovered": 2,
+          "npmi": 0.12881608355370608,
+          "lda_published_k": {
+            "topics": 6,
+            "td": 0.7833,
+            "recovered_clusters": 0,
+            "overlap_coefficient_recovered": 4,
+            "npmi": 0.05073490368868742
+          },
+          "lda_non_outliers": {
+            "topics": 6,
+            "td": 0.7833,
+            "recovered_clusters": 0,
+            "overlap_coefficient_recovered": 4
+          },
+          "lda_matched_k": {
+            "topics": 2,
+            "td": 0.95,
+            "recovered_clusters": 0,
+            "overlap_coefficient_recovered": 2
+          }
+        },
+        {
+          "seed": 46,
+          "documents": 141,
+          "outlier_pct": 0.0,
+          "topics": 2,
+          "td": 0.9,
+          "recovered_clusters": 0,
+          "overlap_coefficient_recovered": 2,
+          "npmi": 0.12881608355370608,
+          "lda_published_k": {
+            "topics": 6,
+            "td": 0.7333,
+            "recovered_clusters": 0,
+            "overlap_coefficient_recovered": 5,
+            "npmi": 0.09352198082937913
+          },
+          "lda_non_outliers": {
+            "topics": 6,
+            "td": 0.7333,
+            "recovered_clusters": 0,
+            "overlap_coefficient_recovered": 5
+          },
+          "lda_matched_k": {
+            "topics": 2,
+            "td": 0.95,
+            "recovered_clusters": 0,
+            "overlap_coefficient_recovered": 2
+          }
+        }
+      ],
+      "mcl3_seed_42": {
+        "topics": 3,
+        "td": 0.8667,
+        "recovered_clusters": 0,
+        "overlap_coefficient_recovered": 3,
+        "outlier_pct": 0.0
+      }
+    },
+    "B04": {
+      "corpus": "data/collected_benchmark_blockchain_vosviewer.csv",
+      "abstracts_sha256": "319739dd5a201c793cd81f6ea1f4f193d860aedb913d4e4a22d1f7145e65cfe4",
+      "published_clusters": 3,
+      "archived_seed_42": {
+        "documents": 125,
+        "topics": 2,
+        "td": 0.8,
+        "outlier_pct": 5.6
+      },
+      "seed_42_differences": {
+        "documents": {
+          "archived": 125,
+          "rerun": 129
+        },
+        "topics": {
+          "archived": 2,
+          "rerun": 3
+        },
+        "outlier_pct": {
+          "archived": 5.6,
+          "rerun": 33.3
+        }
+      },
+      "runs": [
+        {
+          "seed": 42,
+          "documents": 129,
+          "outlier_pct": 33.3,
+          "topics": 3,
+          "td": 0.8,
+          "recovered_clusters": 2,
+          "overlap_coefficient_recovered": 3,
+          "npmi": 0.12703712838204412,
+          "lda_published_k": {
+            "topics": 3,
+            "td": 0.7333,
+            "recovered_clusters": 2,
+            "overlap_coefficient_recovered": 3,
+            "npmi": 0.15194860577066271
+          },
+          "lda_non_outliers": {
+            "topics": 3,
+            "td": 0.8,
+            "recovered_clusters": 2,
+            "overlap_coefficient_recovered": 3
+          },
+          "lda_matched_k": {
+            "topics": 3,
+            "td": 0.7333,
+            "recovered_clusters": 2,
+            "overlap_coefficient_recovered": 3
+          }
+        },
+        {
+          "seed": 43,
+          "documents": 129,
+          "outlier_pct": 5.4,
+          "topics": 2,
+          "td": 0.8,
+          "recovered_clusters": 2,
+          "overlap_coefficient_recovered": 2,
+          "npmi": 0.045863369485015695,
+          "lda_published_k": {
+            "topics": 3,
+            "td": 0.6,
+            "recovered_clusters": 2,
+            "overlap_coefficient_recovered": 3,
+            "npmi": 0.12687279027465603
+          },
+          "lda_non_outliers": {
+            "topics": 3,
+            "td": 0.8,
+            "recovered_clusters": 2,
+            "overlap_coefficient_recovered": 3
+          },
+          "lda_matched_k": {
+            "topics": 2,
+            "td": 0.9,
+            "recovered_clusters": 2,
+            "overlap_coefficient_recovered": 2
+          }
+        },
+        {
+          "seed": 44,
+          "documents": 129,
+          "outlier_pct": 20.2,
+          "topics": 3,
+          "td": 0.8333,
+          "recovered_clusters": 2,
+          "overlap_coefficient_recovered": 3,
+          "npmi": 0.13615009228880626,
+          "lda_published_k": {
+            "topics": 3,
+            "td": 0.7667,
+            "recovered_clusters": 2,
+            "overlap_coefficient_recovered": 3,
+            "npmi": 0.17621135800087387
+          },
+          "lda_non_outliers": {
+            "topics": 3,
+            "td": 0.8,
+            "recovered_clusters": 2,
+            "overlap_coefficient_recovered": 3
+          },
+          "lda_matched_k": {
+            "topics": 3,
+            "td": 0.7667,
+            "recovered_clusters": 2,
+            "overlap_coefficient_recovered": 3
+          }
+        },
+        {
+          "seed": 45,
+          "documents": 129,
+          "outlier_pct": 11.6,
+          "topics": 2,
+          "td": 0.8,
+          "recovered_clusters": 2,
+          "overlap_coefficient_recovered": 2,
+          "npmi": 0.045863369485015695,
+          "lda_published_k": {
+            "topics": 3,
+            "td": 0.7,
+            "recovered_clusters": 2,
+            "overlap_coefficient_recovered": 3,
+            "npmi": 0.08797888198169966
+          },
+          "lda_non_outliers": {
+            "topics": 3,
+            "td": 0.7,
+            "recovered_clusters": 2,
+            "overlap_coefficient_recovered": 3
+          },
+          "lda_matched_k": {
+            "topics": 2,
+            "td": 0.85,
+            "recovered_clusters": 2,
+            "overlap_coefficient_recovered": 2
+          }
+        },
+        {
+          "seed": 46,
+          "documents": 129,
+          "outlier_pct": 27.1,
+          "topics": 3,
+          "td": 0.8333,
+          "recovered_clusters": 2,
+          "overlap_coefficient_recovered": 3,
+          "npmi": 0.13615009228880628,
+          "lda_published_k": {
+            "topics": 3,
+            "td": 0.6667,
+            "recovered_clusters": 2,
+            "overlap_coefficient_recovered": 3,
+            "npmi": 0.09486204932953683
+          },
+          "lda_non_outliers": {
+            "topics": 3,
+            "td": 0.7,
+            "recovered_clusters": 2,
+            "overlap_coefficient_recovered": 3
+          },
+          "lda_matched_k": {
+            "topics": 3,
+            "td": 0.6667,
+            "recovered_clusters": 2,
+            "overlap_coefficient_recovered": 3
+          }
+        }
+      ],
+      "mcl3_seed_42": {
+        "topics": 12,
+        "td": 0.6917,
+        "recovered_clusters": 2,
+        "overlap_coefficient_recovered": 3,
+        "outlier_pct": 22.5
+      }
+    },
+    "B08": {
+      "corpus": "data/collected_benchmark_distance_learning_landscape.csv",
+      "abstracts_sha256": "fee8b1814360a4d9e710fe9bc8e6761e3c4e5c524f8342cf25066237203cddf1",
+      "published_clusters": 5,
+      "archived_seed_42": {
+        "documents": 186,
+        "topics": 3,
+        "td": 0.8333,
+        "outlier_pct": 56.5
+      },
+      "seed_42_differences": {
+        "topics": {
+          "archived": 3,
+          "rerun": 4
+        },
+        "td": {
+          "archived": 0.8333,
+          "rerun": 0.7
+        },
+        "outlier_pct": {
+          "archived": 56.5,
+          "rerun": 48.4
+        }
+      },
+      "runs": [
+        {
+          "seed": 42,
+          "documents": 186,
+          "outlier_pct": 48.4,
+          "topics": 4,
+          "td": 0.7,
+          "recovered_clusters": 2,
+          "overlap_coefficient_recovered": 3,
+          "npmi": 0.05177105544947641,
+          "lda_published_k": {
+            "topics": 5,
+            "td": 0.48,
+            "recovered_clusters": 2,
+            "overlap_coefficient_recovered": 3,
+            "npmi": 0.06512247105626585
+          },
+          "lda_non_outliers": {
+            "topics": 5,
+            "td": 0.56,
+            "recovered_clusters": 1,
+            "overlap_coefficient_recovered": 3
+          },
+          "lda_matched_k": {
+            "topics": 4,
+            "td": 0.575,
+            "recovered_clusters": 1,
+            "overlap_coefficient_recovered": 3
+          }
+        },
+        {
+          "seed": 43,
+          "documents": 186,
+          "outlier_pct": 45.2,
+          "topics": 5,
+          "td": 0.6,
+          "recovered_clusters": 2,
+          "overlap_coefficient_recovered": 3,
+          "npmi": 0.04699265100638796,
+          "lda_published_k": {
+            "topics": 5,
+            "td": 0.54,
+            "recovered_clusters": 1,
+            "overlap_coefficient_recovered": 3,
+            "npmi": 0.034883378845572646
+          },
+          "lda_non_outliers": {
+            "topics": 5,
+            "td": 0.52,
+            "recovered_clusters": 2,
+            "overlap_coefficient_recovered": 3
+          },
+          "lda_matched_k": {
+            "topics": 5,
+            "td": 0.54,
+            "recovered_clusters": 1,
+            "overlap_coefficient_recovered": 3
+          }
+        },
+        {
+          "seed": 44,
+          "documents": 186,
+          "outlier_pct": 41.4,
+          "topics": 4,
+          "td": 0.65,
+          "recovered_clusters": 1,
+          "overlap_coefficient_recovered": 3,
+          "npmi": 0.06267230072663761,
+          "lda_published_k": {
+            "topics": 5,
+            "td": 0.56,
+            "recovered_clusters": 1,
+            "overlap_coefficient_recovered": 3,
+            "npmi": 0.05931931479990728
+          },
+          "lda_non_outliers": {
+            "topics": 5,
+            "td": 0.58,
+            "recovered_clusters": 1,
+            "overlap_coefficient_recovered": 3
+          },
+          "lda_matched_k": {
+            "topics": 4,
+            "td": 0.575,
+            "recovered_clusters": 1,
+            "overlap_coefficient_recovered": 3
+          }
+        },
+        {
+          "seed": 45,
+          "documents": 186,
+          "outlier_pct": 37.1,
+          "topics": 3,
+          "td": 0.7,
+          "recovered_clusters": 1,
+          "overlap_coefficient_recovered": 3,
+          "npmi": 0.03947759086739216,
+          "lda_published_k": {
+            "topics": 5,
+            "td": 0.48,
+            "recovered_clusters": 2,
+            "overlap_coefficient_recovered": 3,
+            "npmi": 0.04015771315295691
+          },
+          "lda_non_outliers": {
+            "topics": 5,
+            "td": 0.5,
+            "recovered_clusters": 2,
+            "overlap_coefficient_recovered": 3
+          },
+          "lda_matched_k": {
+            "topics": 3,
+            "td": 0.5333,
+            "recovered_clusters": 1,
+            "overlap_coefficient_recovered": 3
+          }
+        },
+        {
+          "seed": 46,
+          "documents": 186,
+          "outlier_pct": 46.8,
+          "topics": 5,
+          "td": 0.7,
+          "recovered_clusters": 2,
+          "overlap_coefficient_recovered": 3,
+          "npmi": 0.07709163173992747,
+          "lda_published_k": {
+            "topics": 5,
+            "td": 0.5,
+            "recovered_clusters": 1,
+            "overlap_coefficient_recovered": 3,
+            "npmi": 0.05730793460180937
+          },
+          "lda_non_outliers": {
+            "topics": 5,
+            "td": 0.52,
+            "recovered_clusters": 1,
+            "overlap_coefficient_recovered": 3
+          },
+          "lda_matched_k": {
+            "topics": 5,
+            "td": 0.5,
+            "recovered_clusters": 1,
+            "overlap_coefficient_recovered": 3
+          }
+        }
+      ],
+      "mcl3_seed_42": {
+        "topics": 15,
+        "td": 0.7467,
+        "recovered_clusters": 4,
+        "overlap_coefficient_recovered": 4,
+        "outlier_pct": 36.6
+      }
+    },
+    "B16": {
+      "corpus": "data/collected_benchmark_solar_power_generation.csv",
+      "abstracts_sha256": "bc357d859bcf9364745c1bae50eab28afc04aac29685252612609977734ee44e",
+      "published_clusters": 5,
+      "archived_seed_42": {
+        "documents": 98,
+        "topics": 2,
+        "td": 0.8,
+        "outlier_pct": 41.8
+      },
+      "seed_42_differences": {
+        "documents": {
+          "archived": 98,
+          "rerun": 101
+        },
+        "outlier_pct": {
+          "archived": 41.8,
+          "rerun": 54.5
+        }
+      },
+      "runs": [
+        {
+          "seed": 42,
+          "documents": 101,
+          "outlier_pct": 54.5,
+          "topics": 2,
+          "td": 0.8,
+          "recovered_clusters": 1,
+          "overlap_coefficient_recovered": 2,
+          "npmi": 0.10299190441035797,
+          "lda_published_k": {
+            "topics": 5,
+            "td": 0.54,
+            "recovered_clusters": 1,
+            "overlap_coefficient_recovered": 5,
+            "npmi": 0.08201453113802029
+          },
+          "lda_non_outliers": {
+            "topics": 5,
+            "td": 0.62,
+            "recovered_clusters": 1,
+            "overlap_coefficient_recovered": 5
+          },
+          "lda_matched_k": {
+            "topics": 2,
+            "td": 0.7,
+            "recovered_clusters": 1,
+            "overlap_coefficient_recovered": 2
+          }
+        },
+        {
+          "seed": 43,
+          "documents": 101,
+          "outlier_pct": 29.7,
+          "topics": 2,
+          "td": 0.8,
+          "recovered_clusters": 1,
+          "overlap_coefficient_recovered": 2,
+          "npmi": 0.14019053700840226,
+          "lda_published_k": {
+            "topics": 5,
+            "td": 0.46,
+            "recovered_clusters": 1,
+            "overlap_coefficient_recovered": 5,
+            "npmi": 0.07073850580524951
+          },
+          "lda_non_outliers": {
+            "topics": 5,
+            "td": 0.6,
+            "recovered_clusters": 1,
+            "overlap_coefficient_recovered": 5
+          },
+          "lda_matched_k": {
+            "topics": 2,
+            "td": 0.75,
+            "recovered_clusters": 1,
+            "overlap_coefficient_recovered": 2
+          }
+        },
+        {
+          "seed": 44,
+          "documents": 101,
+          "outlier_pct": 35.6,
+          "topics": 2,
+          "td": 0.8,
+          "recovered_clusters": 1,
+          "overlap_coefficient_recovered": 2,
+          "npmi": 0.11549490225776025,
+          "lda_published_k": {
+            "topics": 5,
+            "td": 0.52,
+            "recovered_clusters": 1,
+            "overlap_coefficient_recovered": 5,
+            "npmi": 0.05386725270920262
+          },
+          "lda_non_outliers": {
+            "topics": 5,
+            "td": 0.56,
+            "recovered_clusters": 1,
+            "overlap_coefficient_recovered": 5
+          },
+          "lda_matched_k": {
+            "topics": 2,
+            "td": 0.65,
+            "recovered_clusters": 1,
+            "overlap_coefficient_recovered": 2
+          }
+        },
+        {
+          "seed": 45,
+          "documents": 101,
+          "outlier_pct": 48.5,
+          "topics": 2,
+          "td": 0.8,
+          "recovered_clusters": 1,
+          "overlap_coefficient_recovered": 2,
+          "npmi": 0.10255062919531391,
+          "lda_published_k": {
+            "topics": 5,
+            "td": 0.6,
+            "recovered_clusters": 1,
+            "overlap_coefficient_recovered": 5,
+            "npmi": 0.06240089287582602
+          },
+          "lda_non_outliers": {
+            "topics": 5,
+            "td": 0.58,
+            "recovered_clusters": 1,
+            "overlap_coefficient_recovered": 5
+          },
+          "lda_matched_k": {
+            "topics": 2,
+            "td": 0.7,
+            "recovered_clusters": 1,
+            "overlap_coefficient_recovered": 2
+          }
+        },
+        {
+          "seed": 46,
+          "documents": 101,
+          "outlier_pct": 39.6,
+          "topics": 2,
+          "td": 0.8,
+          "recovered_clusters": 1,
+          "overlap_coefficient_recovered": 2,
+          "npmi": 0.11206019164459834,
+          "lda_published_k": {
+            "topics": 5,
+            "td": 0.56,
+            "recovered_clusters": 1,
+            "overlap_coefficient_recovered": 5,
+            "npmi": 0.07579267539286091
+          },
+          "lda_non_outliers": {
+            "topics": 5,
+            "td": 0.54,
+            "recovered_clusters": 1,
+            "overlap_coefficient_recovered": 5
+          },
+          "lda_matched_k": {
+            "topics": 2,
+            "td": 0.7,
+            "recovered_clusters": 1,
+            "overlap_coefficient_recovered": 2
+          }
+        }
+      ],
+      "mcl3_seed_42": {
+        "topics": 2,
+        "td": 0.75,
+        "recovered_clusters": 1,
+        "overlap_coefficient_recovered": 2,
+        "outlier_pct": 0.0
+      }
+    },
+    "B17": {
+      "corpus": "data/collected_benchmark_sustainable_business_performance.csv",
+      "abstracts_sha256": "fd0ca8d947677015ef412a7e9a9c9e542db7882ec36cf5c98198d5bfc2c52284",
+      "published_clusters": 10,
+      "archived_seed_42": {
+        "documents": 163,
+        "topics": 3,
+        "td": 0.7667,
+        "outlier_pct": 47.9
+      },
+      "seed_42_differences": {
+        "documents": {
+          "archived": 163,
+          "rerun": 166
+        },
+        "topics": {
+          "archived": 3,
+          "rerun": 4
+        },
+        "td": {
+          "archived": 0.7667,
+          "rerun": 0.775
+        },
+        "outlier_pct": {
+          "archived": 47.9,
+          "rerun": 60.2
+        }
+      },
+      "runs": [
+        {
+          "seed": 42,
+          "documents": 166,
+          "outlier_pct": 60.2,
+          "topics": 4,
+          "td": 0.775,
+          "recovered_clusters": 2,
+          "overlap_coefficient_recovered": 4,
+          "npmi": 0.1323095363348815,
+          "lda_published_k": {
+            "topics": 10,
+            "td": 0.54,
+            "recovered_clusters": 5,
+            "overlap_coefficient_recovered": 7,
+            "npmi": 0.0377400598971714
+          },
+          "lda_non_outliers": {
+            "topics": 10,
+            "td": 0.58,
+            "recovered_clusters": 5,
+            "overlap_coefficient_recovered": 8
+          },
+          "lda_matched_k": {
+            "topics": 4,
+            "td": 0.7,
+            "recovered_clusters": 2,
+            "overlap_coefficient_recovered": 4
+          }
+        },
+        {
+          "seed": 43,
+          "documents": 166,
+          "outlier_pct": 57.2,
+          "topics": 3,
+          "td": 0.8,
+          "recovered_clusters": 3,
+          "overlap_coefficient_recovered": 3,
+          "npmi": 0.11003518907578032,
+          "lda_published_k": {
+            "topics": 10,
+            "td": 0.51,
+            "recovered_clusters": 5,
+            "overlap_coefficient_recovered": 7,
+            "npmi": 0.07028860876967982
+          },
+          "lda_non_outliers": {
+            "topics": 10,
+            "td": 0.56,
+            "recovered_clusters": 4,
+            "overlap_coefficient_recovered": 7
+          },
+          "lda_matched_k": {
+            "topics": 3,
+            "td": 0.6333,
+            "recovered_clusters": 3,
+            "overlap_coefficient_recovered": 3
+          }
+        },
+        {
+          "seed": 44,
+          "documents": 166,
+          "outlier_pct": 59.6,
+          "topics": 3,
+          "td": 0.8,
+          "recovered_clusters": 2,
+          "overlap_coefficient_recovered": 3,
+          "npmi": 0.08748408440015241,
+          "lda_published_k": {
+            "topics": 10,
+            "td": 0.53,
+            "recovered_clusters": 5,
+            "overlap_coefficient_recovered": 7,
+            "npmi": 0.0855192640128066
+          },
+          "lda_non_outliers": {
+            "topics": 10,
+            "td": 0.63,
+            "recovered_clusters": 4,
+            "overlap_coefficient_recovered": 7
+          },
+          "lda_matched_k": {
+            "topics": 3,
+            "td": 0.8,
+            "recovered_clusters": 2,
+            "overlap_coefficient_recovered": 2
+          }
+        },
+        {
+          "seed": 45,
+          "documents": 166,
+          "outlier_pct": 47.6,
+          "topics": 3,
+          "td": 0.8,
+          "recovered_clusters": 3,
+          "overlap_coefficient_recovered": 3,
+          "npmi": 0.0960068390560309,
+          "lda_published_k": {
+            "topics": 10,
+            "td": 0.54,
+            "recovered_clusters": 4,
+            "overlap_coefficient_recovered": 8,
+            "npmi": 0.06119741466430577
+          },
+          "lda_non_outliers": {
+            "topics": 10,
+            "td": 0.57,
+            "recovered_clusters": 5,
+            "overlap_coefficient_recovered": 7
+          },
+          "lda_matched_k": {
+            "topics": 3,
+            "td": 0.7,
+            "recovered_clusters": 2,
+            "overlap_coefficient_recovered": 3
+          }
+        },
+        {
+          "seed": 46,
+          "documents": 166,
+          "outlier_pct": 49.4,
+          "topics": 4,
+          "td": 0.75,
+          "recovered_clusters": 2,
+          "overlap_coefficient_recovered": 4,
+          "npmi": 0.12848495282419692,
+          "lda_published_k": {
+            "topics": 10,
+            "td": 0.53,
+            "recovered_clusters": 5,
+            "overlap_coefficient_recovered": 7,
+            "npmi": 0.024610536334983252
+          },
+          "lda_non_outliers": {
+            "topics": 10,
+            "td": 0.59,
+            "recovered_clusters": 3,
+            "overlap_coefficient_recovered": 7
+          },
+          "lda_matched_k": {
+            "topics": 4,
+            "td": 0.65,
+            "recovered_clusters": 3,
+            "overlap_coefficient_recovered": 4
+          }
+        }
+      ],
+      "mcl3_seed_42": {
+        "topics": 13,
+        "td": 0.6769,
+        "recovered_clusters": 5,
+        "overlap_coefficient_recovered": 7,
+        "outlier_pct": 21.7
+      }
+    }
+  },
+  "recovery": {
+    "published_clusters": 32,
+    "recovered_per_seed": [
+      8,
+      10,
+      7,
+      8,
+      7
+    ],
+    "mean_pct": 25.0,
+    "sample_sd_pct": 3.8273277230987155
+  }
+}
