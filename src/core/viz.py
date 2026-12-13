@@ -2165,7 +2165,20 @@ class Visualization:
             plt.close()
         return fig
 
+    def plot_author_cocitation_network(self, aca_result, save_path: str = None, top_n: int = 50, title: str = "Author Co-Citation Network"):
+        """Plot author co-citation network from an AuthorCoCitationResult."""
+        from src.core.author_cocitation import plot_author_cocitation_network
+        return plot_author_cocitation_network(aca_result, save_path=save_path, top_n=top_n, title=title)
 
+    def plot_keyword_thematic_evolution(self, evolution_result, save_path: str = None, title: str = "Keyword Thematic Evolution"):
+        """Plot keyword thematic evolution across time slices from a ThematicEvolutionResult."""
+        from src.core.thematic_evolution import plot_keyword_thematic_evolution
+        return plot_keyword_thematic_evolution(evolution_result, save_path=save_path, title=title)
+
+    def plot_historiograph(self, historio_result, save_path: str = None, title: str = "Historiographic Direct Citation Network"):
+        """Plot Garfield's historiograph direct-citation backbone from a HistoriographResult."""
+        from src.core.historiograph import plot_historiograph
+        return plot_historiograph(historio_result, save_path=save_path, title=title)
 
 
 # Backwards-compatible alias: the co-word visualization API refers to this class as Visualizer.

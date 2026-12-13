@@ -229,6 +229,125 @@ class AnalysisOrchestrator:
                 print(f">>> [ERROR] Failed to run co-word analysis: {e}")
                 logger.error(f"Failed to run co-word analysis: {e}")
 
+        # 3c. Keyword Thematic Evolution Across Time Slices
+        if self._should_run("thematic_evolution", self.config.get("skip_thematic_evolution", False)) and "Author Keywords" in df_pd.columns and "Year" in df_pd.columns:
+            print("\n>>> [STAGE 3.3c] Keyword Thematic Evolution - Tracking keyword clusters across time slices...")
+            t_stage = time.time()
+            try:
+                from src.core.thematic_evolution import ThematicEvolutionAnalyzer
+                from src.core.exporters.thematic_evolution_exporter import export_thematic_evolution_table
+
+                min_freq = int(self.config.get("coword_min_freq", 2))
+                normalization = self.config.get("coword_norm", "association_strength")
+                n_periods = int(self.config.get("evolution_periods", 3))
+                evo_analyzer = ThematicEvolutionAnalyzer(min_freq=min_freq, normalization=normalization)
+                periods = evo_analyzer.default_periods(df, year_col="Year", n_periods=n_periods)
+                evo_result = evo_analyzer.analyze(df, periods=periods, year_col="Year", keyword_col="Author Keywords")
+
+                data_dir = os.path.join(self.output_dir, "data")
+                os.makedirs(data_dir, exist_ok=True)
+                evo_result.period_themes_df.to_csv(os.path.join(data_dir, "thematic_evolution_themes.csv"), index=False)
+                evo_result.transitions_df.to_csv(os.path.join(data_dir, "thematic_evolution_transitions.csv"), index=False)
+                evo_result.theme_lifecycle_df.to_csv(os.path.join(data_dir, "thematic_evolution_lifecycle.csv"), index=False)
+
+                self.viz.plot_keyword_thematic_evolution(
+                    evo_result,
+                    save_path=os.path.join(self.figures_dir, "Figure_thematic_evolution.pdf"),
+                )
+                export_thematic_evolution_table(
+                    self.output_dir,
+                    transitions_df=evo_result.transitions_df,
+                    lifecycle_df=evo_result.theme_lifecycle_df,
+                )
+                bullets = [
+                    f"Time Slices: {len(evo_result.periods)}",
+                    f"Period Themes: {len(evo_result.period_themes_df):,}",
+                    f"Transitions Tracked: {len(evo_result.transitions_df):,}",
+                ]
+                _print_stage_summary("Keyword Thematic Evolution", bullets, elapsed_sec=time.time() - t_stage)
+            except ImportError as e:
+                logger.warning(f"Keyword thematic evolution skipped (module unavailable): {e}")
+            except Exception as e:
+                print(f">>> [ERROR] Failed to run keyword thematic evolution: {e}")
+                logger.error(f"Failed to run keyword thematic evolution: {e}")
+
+        # 3d. Author Co-Citation Analysis
+        if self._should_run("author_cocitation", self.config.get("skip_author_cocitation", False)) and "References" in df_pd.columns:
+            print("\n>>> [STAGE 3.3d] Author Co-Citation Analysis - Mapping cited-scholar structure...")
+            t_stage = time.time()
+            try:
+                from src.core.author_cocitation import AuthorCoCitationAnalyzer
+                from src.core.exporters.author_cocitation_exporter import export_author_cocitation_table
+
+                min_cit = int(self.config.get("aca_min_citations", 2))
+                aca_analyzer = AuthorCoCitationAnalyzer(min_citations=min_cit)
+                aca_result = aca_analyzer.analyze(df_pd, references_col="References")
+
+                data_dir = os.path.join(self.output_dir, "data")
+                os.makedirs(data_dir, exist_ok=True)
+                aca_result.nodes_df.to_csv(os.path.join(data_dir, "author_cocitation_nodes.csv"), index=False)
+                aca_result.edges_df.to_csv(os.path.join(data_dir, "author_cocitation_edges.csv"), index=False)
+                aca_result.clusters_df.to_csv(os.path.join(data_dir, "author_cocitation_clusters.csv"), index=False)
+
+                self.viz.plot_author_cocitation_network(
+                    aca_result,
+                    save_path=os.path.join(self.figures_dir, "Figure_author_cocitation.pdf"),
+                )
+                export_author_cocitation_table(
+                    self.output_dir,
+                    nodes_df=aca_result.nodes_df,
+                    clusters_df=aca_result.clusters_df,
+                )
+                bullets = [
+                    f"Cited Authors: {len(aca_result.nodes_df):,}",
+                    f"Author Co-Citation Edges: {len(aca_result.edges_df):,}",
+                    f"Author Clusters: {len(aca_result.clusters_df):,}",
+                ]
+                _print_stage_summary("Author Co-Citation Analysis", bullets, elapsed_sec=time.time() - t_stage)
+            except ImportError as e:
+                logger.warning(f"Author co-citation analysis skipped (module unavailable): {e}")
+            except Exception as e:
+                print(f">>> [ERROR] Failed to run author co-citation analysis: {e}")
+                logger.error(f"Failed to run author co-citation analysis: {e}")
+
+        # 3e. Historiographic Citation Paths
+        if self._should_run("historiograph", self.config.get("skip_historiograph", False)) and "References" in df_pd.columns:
+            print("\n>>> [STAGE 3.3e] Historiographic Citation Paths - Extracting direct-citation backbone...")
+            t_stage = time.time()
+            try:
+                from src.core.historiograph import HistoriographAnalyzer
+                from src.core.exporters.historiograph_exporter import export_historiograph_table
+
+                top_n = int(self.config.get("historiograph_top_n", 30))
+                hist_analyzer = HistoriographAnalyzer(top_n_nodes=top_n)
+                hist_result = hist_analyzer.analyze(df_pd)
+
+                data_dir = os.path.join(self.output_dir, "data")
+                os.makedirs(data_dir, exist_ok=True)
+                hist_result.nodes_df.to_csv(os.path.join(data_dir, "historiograph_nodes.csv"), index=False)
+                hist_result.edges_df.to_csv(os.path.join(data_dir, "historiograph_edges.csv"), index=False)
+
+                self.viz.plot_historiograph(
+                    hist_result,
+                    save_path=os.path.join(self.figures_dir, "Figure_historiograph.pdf"),
+                )
+                export_historiograph_table(
+                    self.output_dir,
+                    nodes_df=hist_result.nodes_df,
+                    paths=hist_result.paths,
+                )
+                bullets = [
+                    f"Milestone Papers: {len(hist_result.nodes_df):,}",
+                    f"Direct Citation Edges: {len(hist_result.edges_df):,}",
+                    f"Main Paths Extracted: {len(hist_result.paths):,}",
+                ]
+                _print_stage_summary("Historiographic Citation Paths", bullets, elapsed_sec=time.time() - t_stage)
+            except ImportError as e:
+                logger.warning(f"Historiographic citation paths skipped (module unavailable): {e}")
+            except Exception as e:
+                print(f">>> [ERROR] Failed to run historiographic citation paths: {e}")
+                logger.error(f"Failed to run historiographic citation paths: {e}")
+
         # 4. NLP
         if self._should_run("nlp", self.config.get("skip_nlp", False)):
             print("\n>>> [STAGE 3.4] Topic Modeling - Running BERTopic clustering and theme extraction...")

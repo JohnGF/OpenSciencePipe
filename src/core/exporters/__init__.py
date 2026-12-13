@@ -15,6 +15,9 @@ from .query_exporter import export_query_table
 from .meta_exporter import export_meta_tables
 from .egm_exporter import export_egm_tables
 from .coword_exporter import export_coword_themes_table
+from .author_cocitation_exporter import export_author_cocitation_table
+from .thematic_evolution_exporter import export_thematic_evolution_table
+from .historiograph_exporter import export_historiograph_table
 
 __all__ = [
     "export_author_table",
@@ -30,5 +33,8 @@ __all__ = [
     "export_meta_tables",
     "export_egm_tables",
     "export_coword_themes_table",
+    "export_author_cocitation_table",
+    "export_thematic_evolution_table",
+    "export_historiograph_table",
 ]
 

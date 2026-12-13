@@ -78,6 +78,9 @@ _RUN_CONFIG_KEYS = (
     "cocitation_min_weights",
     "coword_min_freq",
     "coword_norm",
+    "aca_min_citations",
+    "evolution_periods",
+    "historiograph_top_n",
     "subcluster_threshold",
     "subcluster_passes",
     "include_preprints",
@@ -327,6 +330,9 @@ def main():
         default="association_strength",
         help="Association measure used to weight co-word network edges",
     )
+    parser.add_argument("--aca-min-citations", type=int, default=2, help="Minimum cited-author count for author co-citation analysis")
+    parser.add_argument("--evolution-periods", type=int, default=3, help="Number of time slices for keyword thematic evolution")
+    parser.add_argument("--historiograph-top-n", type=int, default=30, help="Maximum milestone papers in historiographic citation paths")
 
 
     # Key Management & Onboarding
@@ -477,6 +483,9 @@ def main():
     config["cocitation_min_weights"] = cocitation_min_weights
     config["coword_min_freq"] = args.coword_min_freq
     config["coword_norm"] = args.coword_norm
+    config["aca_min_citations"] = args.aca_min_citations
+    config["evolution_periods"] = args.evolution_periods
+    config["historiograph_top_n"] = args.historiograph_top_n
     config["subcluster_threshold"] = args.subcluster_threshold
     config["subcluster_passes"] = args.subcluster_passes
     config["include_preprints"] = args.include_preprints
