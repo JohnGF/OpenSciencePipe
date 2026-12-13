@@ -1,6 +1,9 @@
+import glob
 import os
 import logging
 from typing import Optional
+
+import pandas as pd
 
 logger = logging.getLogger(__name__)
 
@@ -45,6 +48,14 @@ from src.core.exporters import (
     export_method_application_table,
     export_query_table,
     export_meta_tables,
+    export_coword_themes_table,
+    export_thematic_evolution_table,
+    export_author_cocitation_table,
+    export_historiograph_table,
+    export_rpys_table,
+    export_bradford_table,
+    export_author_impact_table,
+    export_aggregated_coupling_table,
 )
 
 class LaTeXExporter:
@@ -106,11 +117,90 @@ class LaTeXExporter:
         else:
             logger.warning("Elsevier template files not found under settings/templates/elsevier/; skipping copy.")
 
+    def _should_export_table(self, tex_filename: str, force: bool) -> bool:
+        return force or not os.path.exists(os.path.join(self.tables_dir, tex_filename))
+
+    def _export_science_mapping_tables(self, force: bool = False) -> None:
+        """Exports science-mapping and scientometric LaTeX tables when their CSVs exist."""
+        coword_csv = os.path.join(self.data_dir, "coword_themes.csv")
+        if os.path.exists(coword_csv) and self._should_export_table("tab_coword_themes.tex", force):
+            try:
+                export_coword_themes_table(self.output_dir, force=force)
+            except Exception as exc:
+                logger.warning(f"Failed to export co-word themes table: {exc}")
+
+        trans_csv = os.path.join(self.data_dir, "thematic_evolution_transitions.csv")
+        life_csv = os.path.join(self.data_dir, "thematic_evolution_lifecycle.csv")
+        if (os.path.exists(trans_csv) or os.path.exists(life_csv)) and self._should_export_table("tab_thematic_evolution.tex", force):
+            try:
+                transitions_df = pd.read_csv(trans_csv) if os.path.exists(trans_csv) else None
+                lifecycle_df = pd.read_csv(life_csv) if os.path.exists(life_csv) else None
+                export_thematic_evolution_table(
+                    self.output_dir,
+                    transitions_df=transitions_df,
+                    lifecycle_df=lifecycle_df,
+                )
+            except Exception as exc:
+                logger.warning(f"Failed to export thematic evolution table: {exc}")
+
+        acc_nodes_csv = os.path.join(self.data_dir, "author_cocitation_nodes.csv")
+        acc_clusters_csv = os.path.join(self.data_dir, "author_cocitation_clusters.csv")
+        if (os.path.exists(acc_nodes_csv) or os.path.exists(acc_clusters_csv)) and self._should_export_table("tab_author_cocitation.tex", force):
+            try:
+                export_author_cocitation_table(self.output_dir)
+            except Exception as exc:
+                logger.warning(f"Failed to export author co-citation table: {exc}")
+
+        hist_csv = os.path.join(self.data_dir, "historiograph_nodes.csv")
+        if os.path.exists(hist_csv) and self._should_export_table("tab_historiograph.tex", force):
+            try:
+                export_historiograph_table(self.output_dir)
+            except Exception as exc:
+                logger.warning(f"Failed to export historiograph table: {exc}")
+
+        rpys_csv = os.path.join(self.data_dir, "rpys_peaks.csv")
+        if os.path.exists(rpys_csv) and self._should_export_table("tab_rpys.tex", force):
+            try:
+                export_rpys_table(self.output_dir)
+            except Exception as exc:
+                logger.warning(f"Failed to export RPYS table: {exc}")
+
+        bradford_zones_csv = os.path.join(self.data_dir, "bradford_zones.csv")
+        bradford_sources_csv = os.path.join(self.data_dir, "bradford_sources.csv")
+        if os.path.exists(bradford_zones_csv) and self._should_export_table("tab_bradford_zones.tex", force):
+            try:
+                zones_df = pd.read_csv(bradford_zones_csv)
+                sources_df = pd.read_csv(bradford_sources_csv) if os.path.exists(bradford_sources_csv) else None
+                export_bradford_table(self.output_dir, zones_df=zones_df, sources_df=sources_df)
+            except Exception as exc:
+                logger.warning(f"Failed to export Bradford table: {exc}")
+
+        author_impact_csv = os.path.join(self.data_dir, "author_impact_metrics.csv")
+        if os.path.exists(author_impact_csv) and self._should_export_table("tab_author_impact.tex", force):
+            try:
+                author_metrics_df = pd.read_csv(author_impact_csv)
+                export_author_impact_table(self.output_dir, author_metrics_df=author_metrics_df)
+            except Exception as exc:
+                logger.warning(f"Failed to export author impact table: {exc}")
+
+        coupling_csvs = sorted(glob.glob(os.path.join(self.data_dir, "aggregated_coupling_*_nodes.csv")))
+        if coupling_csvs and self._should_export_table("tab_aggregated_coupling.tex", force):
+            try:
+                source_csv = os.path.join(self.data_dir, "aggregated_coupling_source_nodes.csv")
+                chosen_csv = source_csv if source_csv in coupling_csvs else coupling_csvs[0]
+                bname = os.path.basename(chosen_csv)
+                entity_type = bname[len("aggregated_coupling_"):-len("_nodes.csv")] or "source"
+                nodes_df = pd.read_csv(chosen_csv)
+                export_aggregated_coupling_table(self.output_dir, nodes_df=nodes_df, entity_type=entity_type)
+            except Exception as exc:
+                logger.warning(f"Failed to export aggregated coupling table: {exc}")
+
     def export_tables(self, force: bool = False):
         """Generates formatted IEEEtran LaTeX table .tex files."""
         export_cocitation_tables(self.output_dir, force=force)
         export_coupling_tables(self.output_dir, force=force)
         export_meta_tables(self.output_dir, force=force)
+        self._export_science_mapping_tables(force=force)
 
     def export_figure_links(self):
         """Maps output PDF/PNG files to IEEEtran Figure_X filenames inside figures/ subfolder."""
@@ -160,6 +250,42 @@ class LaTeXExporter:
         export_bertopic_table(self.output_dir, force=force)
         export_method_application_table(self.output_dir, force=force)
         export_query_table(self.output_dir, force=force)
+
+    def _science_mapping_section_lines(self) -> list:
+        """Returns LaTeX lines for the Science Mapping and Scientometric Structure subsection."""
+        figures = [
+            ("Figure_coword_network.pdf", "Co-Word Thematic Network", "fig:coword_network"),
+            ("Figure_strategic_diagram.pdf", "Callon Strategic Diagram (Centrality vs. Density)", "fig:strategic_diagram"),
+            ("Figure_thematic_evolution.pdf", "Longitudinal Thematic Evolution Across Periods", "fig:thematic_evolution"),
+            ("Figure_author_cocitation.pdf", "Author Co-Citation Network", "fig:author_cocitation"),
+            ("Figure_historiograph.pdf", "Historiographic Direct-Citation Main Path", "fig:historiograph"),
+            ("Figure_rpys.pdf", "Reference Publication Year Spectroscopy (RPYS)", "fig:rpys"),
+            ("Figure_three_field.pdf", "Three-Field Sankey Diagram (Authors, Keywords, Sources)", "fig:three_field"),
+            ("Figure_bradford_law.pdf", "Bradford's Law Core Source Distribution", "fig:bradford_law"),
+            ("Figure_lotka_law.pdf", "Lotka's Law Author Productivity Distribution", "fig:lotka_law"),
+            ("Figure_source_cocitation.pdf", "Source Co-Citation Network", "fig:source_cocitation"),
+            ("Figure_aggregated_coupling_source.pdf", "Aggregated Source Bibliographic Coupling Network", "fig:aggregated_coupling_source"),
+        ]
+        tables = [
+            "tab_coword_themes.tex",
+            "tab_thematic_evolution.tex",
+            "tab_author_cocitation.tex",
+            "tab_historiograph.tex",
+            "tab_rpys.tex",
+            "tab_bradford_zones.tex",
+            "tab_author_impact.tex",
+            "tab_aggregated_coupling.tex",
+            "tab_tool_comparison.tex",
+            "tab_science_mapping_benchmark.tex",
+        ]
+        lines = ["\\subsection{Science Mapping and Scientometric Structure}"]
+        for fname, caption, label in figures:
+            lines.append(
+                f"\\IfFileExists{{figures/{fname}}}{{\\begin{{figure}}[htbp]\\centering\\includegraphics[width=0.95\\linewidth]{{{fname}}}\\caption{{{caption}}}\\label{{{label}}}\\end{{figure}}}}{{}}"
+            )
+        for tname in tables:
+            lines.append(f"\\IfFileExists{{tables/{tname}}}{{\\input{{tables/{tname}}}}}{{}}")
+        return lines
 
     def _build_scaffold_content(self, title: str, onecolumn: bool = False) -> str:
         tex = []
@@ -215,6 +341,8 @@ class LaTeXExporter:
         tex.append("\\subsection{Citation Structure}")
         tex.append("\\begin{figure}[htbp]\\centering\\IfFileExists{figures/Figure_5.pdf}{\\includegraphics[width=0.95\\linewidth]{Figure_5.pdf}}{}\\caption{Co-Citation Network}\\label{fig:cocitation}\\end{figure}")
         tex.append("\\IfFileExists{tables/tab_top_references_pagerank.tex}{\\input{tables/tab_top_references_pagerank.tex}}{}")
+        tex.append("")
+        tex.extend(self._science_mapping_section_lines())
         tex.append("")
         tex.append("\\section{Discussion \\& Conclusion}")
         tex.append("This study provides a structured overview of the domain dynamics.")
@@ -392,6 +520,8 @@ class LaTeXExporter:
         tex.append("\\subsection{Citation Structure}")
         tex.append("\\begin{figure}[htbp]\\centering\\IfFileExists{figures/Figure_5.pdf}{\\includegraphics[width=0.95\\linewidth]{Figure_5.pdf}}{}\\caption{Co-Citation Network}\\label{fig:cocitation}\\end{figure}")
         tex.append("\\IfFileExists{tables/tab_top_references_pagerank.tex}{\\input{tables/tab_top_references_pagerank.tex}}{}")
+        tex.append("")
+        tex.extend(self._science_mapping_section_lines())
         tex.append("")
         tex.append("\\section{Discussion \\& Conclusion}")
         tex.append("This study provides a structured overview of the domain dynamics.")
