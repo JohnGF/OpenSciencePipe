@@ -5,7 +5,7 @@ from typing import Optional, List
 import polars as pl
 import pandas as pd
 
-from src.core.nlp import BERTopicPipeline, detect_bursts_kleinberg
+from src.core.nlp import BERTopicPipeline, DEFAULT_TOPIC_MIN_CLUSTER_SIZE, detect_bursts_kleinberg
 from src.core.network import NetworkAnalysis
 from src.core.viz import Visualization
 from src.core.countries import CountryAnalysis
@@ -183,13 +183,60 @@ class AnalysisOrchestrator:
                 print(f">>> [ERROR] Failed to run keyword CAGR analysis: {e}")
                 logger.error(f"Failed to run keyword CAGR analysis: {e}")
 
+        # 3b. Co-Word Analysis
+        if self._should_run("coword", self.config.get("skip_coword", False)) and "Author Keywords" in df_pd.columns:
+            print("\n>>> [STAGE 3.3b] Co-Word Analysis - Building keyword co-occurrence network and strategic diagram...")
+            t_stage = time.time()
+            try:
+                from src.core.coword import CoWordAnalyzer
+                from src.core.exporters.coword_exporter import export_coword_themes_table
+
+                min_freq = int(self.config.get("coword_min_freq", 2))
+                normalization = self.config.get("coword_norm", "association_strength")
+                analyzer = CoWordAnalyzer(min_freq=min_freq, normalization=normalization)
+                coword_result = analyzer.analyze(df, keyword_col="Author Keywords")
+
+                data_dir = os.path.join(self.output_dir, "data")
+                tables_dir = os.path.join(self.output_dir, "tables")
+                os.makedirs(data_dir, exist_ok=True)
+                os.makedirs(tables_dir, exist_ok=True)
+
+                coword_result.nodes_df.to_csv(os.path.join(data_dir, "coword_nodes.csv"), index=False)
+                coword_result.edges_df.to_csv(os.path.join(data_dir, "coword_edges.csv"), index=False)
+                coword_result.themes_df.to_csv(os.path.join(data_dir, "coword_themes.csv"), index=False)
+
+                self.viz.plot_coword_network(
+                    coword_result,
+                    save_path=os.path.join(self.figures_dir, "Figure_coword_network.pdf"),
+                )
+                if coword_result.themes_df is not None and not coword_result.themes_df.empty:
+                    self.viz.plot_strategic_diagram(
+                        coword_result.themes_df,
+                        save_path=os.path.join(self.figures_dir, "Figure_strategic_diagram.pdf"),
+                    )
+                export_coword_themes_table(self.output_dir, themes_df=coword_result.themes_df, force=True)
+
+                bullets = [
+                    f"Keywords in Network: {len(coword_result.nodes_df):,}",
+                    f"Co-occurrence Edges: {len(coword_result.edges_df):,}",
+                    f"Thematic Clusters Identified: {len(coword_result.themes_df):,}",
+                ]
+                _print_stage_summary("Co-Word Analysis", bullets, elapsed_sec=time.time() - t_stage)
+            except ImportError as e:
+                print(f">>> [WARNING] Co-word analysis skipped (module unavailable): {e}")
+                logger.warning(f"Co-word analysis skipped (module unavailable): {e}")
+            except Exception as e:
+                print(f">>> [ERROR] Failed to run co-word analysis: {e}")
+                logger.error(f"Failed to run co-word analysis: {e}")
+
         # 4. NLP
         if self._should_run("nlp", self.config.get("skip_nlp", False)):
             print("\n>>> [STAGE 3.4] Topic Modeling - Running BERTopic clustering and theme extraction...")
             t_stage = time.time()
             docs = df["Abstract"].drop_nulls().to_list()
             if len(docs) >= 10:
-                topics, probs = self.nlp.fit_model(docs)
+                min_cluster_size = self.config.get("topic_min_cluster_size", DEFAULT_TOPIC_MIN_CLUSTER_SIZE)
+                topics, probs = self.nlp.fit_model(docs, min_cluster_size=min_cluster_size)
                 if self.config.get("llm_topic_naming", False):
                     self.nlp.apply_llm_topic_labels()
                 topic_info = self.nlp.get_topics()
@@ -270,7 +317,8 @@ class AnalysisOrchestrator:
                 _print_stage_summary("Co-Authorship Network", bullets, elapsed_sec=time.time() - t_stage)
 
         # 6. Co-Citation
-        if self._should_run("cocitation", False):
+        cocitation_min_weights = self.config.get("cocitation_min_weights") or []
+        if cocitation_min_weights or self._should_run("cocitation", False):
             print("\n>>> [STAGE 3.6] Co-Citation Network - Processing reference coupling and citation paths...")
             t_stage = time.time()
             ref_df = None
@@ -281,6 +329,9 @@ class AnalysisOrchestrator:
 
             if ref_df is not None and not ref_df.empty:
                 cocit_df, X = self.citation_analyzer.calculate_co_citation(ref_df)
+                if cocitation_min_weights:
+                    sweep = self.citation_analyzer.summarize_cocitation_thresholds(cocit_df, cocitation_min_weights)
+                    sweep.to_csv(os.path.join(self.output_dir, "cocitation_thresholds.csv"), index=False)
                 if not cocit_df.empty:
                     cocit_df.to_csv(os.path.join(self.output_dir, "network_cocitations.csv"), index=False)
                     title_map = {}
@@ -390,8 +441,10 @@ class AnalysisOrchestrator:
                     )
                     if trajectories_df is not None and not trajectories_df.empty:
                         trajectories_df = trajectories_df[trajectories_df["Year"] <= _LAST_COMPLETE_YEAR]
+                        data_dir = os.path.join(self.output_dir, "data")
+                        os.makedirs(data_dir, exist_ok=True)
                         trajectories_df.to_csv(
-                            os.path.join(self.data_dir, "annual_trajectories.csv"), index=False
+                            os.path.join(data_dir, "annual_trajectories.csv"), index=False
                         )
                         self.viz.plot_annual_share_trajectories(
                             trajectories_df,
