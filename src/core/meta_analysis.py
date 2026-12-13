@@ -55,8 +55,9 @@ class EffectSizeSynthesizer:
         else:
             analysis_df["v_i"] = (4.0 / analysis_df["n_i"]) + (analysis_df["d_i"]**2 / (2.0 * analysis_df["n_i"]))
 
-        # Ensure variance is strictly positive
-        analysis_df["v_i"] = analysis_df["v_i"].apply(lambda v: max(0.0001, v) if not np.isnan(v) else 0.1)
+        # Preserve positive sampling variances and keep the fallback for invalid inputs.
+        variance = analysis_df["v_i"]
+        analysis_df["v_i"] = variance.mask(variance <= 0, 0.0001).fillna(0.1)
         analysis_df["w_i"] = 1.0 / analysis_df["v_i"]
 
         k = len(analysis_df)

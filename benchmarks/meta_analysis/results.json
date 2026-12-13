@@ -1,0 +1,141 @@
+{
+  "metafor_version": "5.0.1",
+  "cases": {
+    "bcg_log_risk_ratio": {
+      "input_sha256": "95f425ff06969e5a270df20236eb248d260b83dfca170ab72d1760d9f1b94bf9",
+      "observations": 13,
+      "variances_changed": 0,
+      "metafor": {
+        "k_studies": 13,
+        "fixed_estimate": -0.430285163654091,
+        "fixed_se": 0.0404987517108638,
+        "fixed_ci_lower": -0.509661258426214,
+        "fixed_ci_upper": -0.350909068881968,
+        "random_estimate": -0.714117222073227,
+        "random_se": 0.178742089535403,
+        "random_ci_lower": -1.06444528008405,
+        "random_ci_upper": -0.363789164062404,
+        "q": 152.233008082373,
+        "i_squared_pct": 92.117346854562,
+        "tau_squared": 0.308760262862376
+      },
+      "opensciencepipe": {
+        "k_studies": 13,
+        "fixed_estimate": -0.43028516365409053,
+        "fixed_se": 0.04049875171086371,
+        "fixed_ci_lower": -0.5096627170073834,
+        "fixed_ci_upper": -0.35090761030079765,
+        "random_estimate": -0.714117222073227,
+        "random_se": 0.1787420895354032,
+        "random_ci_lower": -1.0644517175626174,
+        "random_ci_upper": -0.3637827265838368,
+        "q": 152.23300808237397,
+        "i_squared_pct": 92.11734685456209,
+        "tau_squared": 0.3087602628623765
+      },
+      "mismatches": {}
+    },
+    "writing_to_learn": {
+      "input_sha256": "40da5cb7ea346894b29e304436c65029fdbad549c16d40242a1ad8e2e61ea959",
+      "observations": 48,
+      "variances_changed": 0,
+      "metafor": {
+        "k_studies": 48,
+        "fixed_estimate": 0.165626359208918,
+        "fixed_se": 0.0269313632500202,
+        "fixed_ci_lower": 0.112841857184312,
+        "fixed_ci_upper": 0.218410861233523,
+        "random_estimate": 0.220043558363063,
+        "random_se": 0.0448772212051588,
+        "random_ci_lower": 0.132085821074715,
+        "random_ci_upper": 0.308001295651411,
+        "q": 107.10607147419,
+        "i_squared_pct": 56.1182672904533,
+        "tau_squared": 0.0455432466871333
+      },
+      "opensciencepipe": {
+        "k_studies": 48,
+        "fixed_estimate": 0.1656263592089174,
+        "fixed_se": 0.026931363250020234,
+        "fixed_ci_lower": 0.11284088723887775,
+        "fixed_ci_upper": 0.21841183117895707,
+        "random_estimate": 0.22004355836306289,
+        "random_se": 0.04487722120515875,
+        "random_ci_lower": 0.13208420480095173,
+        "random_ci_upper": 0.30800291192517404,
+        "q": 107.10607147418982,
+        "i_squared_pct": 56.118267290453325,
+        "tau_squared": 0.04554324668713324
+      },
+      "mismatches": {}
+    },
+    "zero_heterogeneity": {
+      "input_sha256": "4930a4481ebce5c842f189b5fdc700d47bf85d1b8164bf4be3e4eeb57ba8067a",
+      "observations": 4,
+      "variances_changed": 0,
+      "metafor": {
+        "k_studies": 4,
+        "fixed_estimate": 0.214409448818898,
+        "fixed_se": 0.140863478890163,
+        "fixed_ci_lower": -0.0616778965428398,
+        "fixed_ci_upper": 0.490496794180635,
+        "random_estimate": 0.214409448818898,
+        "random_se": 0.140863478890163,
+        "random_ci_lower": -0.0616778965428398,
+        "random_ci_upper": 0.490496794180635,
+        "q": 0.0059645669291338,
+        "i_squared_pct": 0.0,
+        "tau_squared": 0.0
+      },
+      "opensciencepipe": {
+        "k_studies": 4,
+        "fixed_estimate": 0.21440944881889765,
+        "fixed_se": 0.1408634788901629,
+        "fixed_ci_lower": -0.061682969805821636,
+        "fixed_ci_upper": 0.4905018674436169,
+        "random_estimate": 0.21440944881889765,
+        "random_se": 0.1408634788901629,
+        "random_ci_lower": -0.061682969805821636,
+        "random_ci_upper": 0.4905018674436169,
+        "q": 0.005964566929133859,
+        "i_squared_pct": 0.0,
+        "tau_squared": 0.0
+      },
+      "mismatches": {}
+    },
+    "high_precision_probe": {
+      "input_sha256": "c52a9b31b40cbd2a355b0501b3f65af8d425d9179aedf2172e2a35d2a56c5c08",
+      "observations": 4,
+      "variances_changed": 0,
+      "metafor": {
+        "k_studies": 4,
+        "fixed_estimate": 0.200026609013803,
+        "fixed_se": 0.0031588574162637,
+        "fixed_ci_lower": 0.193835362245629,
+        "fixed_ci_upper": 0.206217855781978,
+        "random_estimate": 0.200026609013803,
+        "random_se": 0.0031588574162637,
+        "random_ci_lower": 0.193835362245629,
+        "random_ci_upper": 0.206217855781978,
+        "q": 0.136595709296526,
+        "i_squared_pct": 0.0,
+        "tau_squared": 0.0
+      },
+      "opensciencepipe": {
+        "k_studies": 4,
+        "fixed_estimate": 0.20002660901380345,
+        "fixed_se": 0.0031588574162637853,
+        "fixed_ci_lower": 0.19383524847792644,
+        "fixed_ci_upper": 0.20621796954968047,
+        "random_estimate": 0.20002660901380345,
+        "random_se": 0.0031588574162637853,
+        "random_ci_lower": 0.19383524847792644,
+        "random_ci_upper": 0.20621796954968047,
+        "q": 0.1365957092965241,
+        "i_squared_pct": 0.0,
+        "tau_squared": 0.0
+      },
+      "mismatches": {}
+    }
+  }
+}
