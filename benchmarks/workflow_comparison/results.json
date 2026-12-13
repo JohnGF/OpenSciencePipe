@@ -1,0 +1,108 @@
+{
+  "platform": "Linux-7.3.8-1-cachyos-x86_64-with-glibc2.44",
+  "python": "3.12.13",
+  "inputs_sha256": {
+    "references.tsv": "5f1b55002eccc80fe20112ad51366430dde8fcd3ece8f0c86591d6ab6bb7f7ae",
+    "authors.tsv": "b1bb1faf8fed6cb1dbccb8924077905e24bd33b2b2e9d8aea3a7687923b28601"
+  },
+  "co_citation_edges": 395936,
+  "co_citation_output_sha256": "539c58d1e88df829e41b3d0262c64f67ba38bbc218e7385ba2a0acba6cb01e6b",
+  "co_author_pairs": 3860,
+  "weighted_pairs_above_one": 1,
+  "pybiblionet_weighted_coauthor_pairs": 0,
+  "pybiblionet_direct_edges": 1178,
+  "versions": {
+    "bibliometrix": "5.6.0",
+    "pybiblionet": "1.0.6"
+  },
+  "runs": {
+    "OpenSciencePipe": [
+      {
+        "import_s": 0.015445504046510905,
+        "construct_s": 0.35425678198225796,
+        "export_s": 1.5626225550076924,
+        "version": null,
+        "process_wall_s": 2.5177574820118025
+      },
+      {
+        "import_s": 0.013860795006621629,
+        "construct_s": 0.29690507403574884,
+        "export_s": 1.5712279109866358,
+        "version": null,
+        "process_wall_s": 2.467536558979191
+      },
+      {
+        "import_s": 0.014060750952921808,
+        "construct_s": 0.27696437103440985,
+        "export_s": 1.5212519789929502,
+        "version": null,
+        "process_wall_s": 2.365065749036148
+      },
+      {
+        "import_s": 0.014743484032806009,
+        "construct_s": 0.31571950198849663,
+        "export_s": 1.560966694029048,
+        "version": null,
+        "process_wall_s": 2.4970580639783293
+      },
+      {
+        "import_s": 0.017181577975861728,
+        "construct_s": 0.3865571399801411,
+        "export_s": 1.6162285360042006,
+        "version": null,
+        "process_wall_s": 2.6387897499953397
+      }
+    ],
+    "bibliometrix": [
+      {
+        "import_s": 0.007,
+        "construct_s": 0.146,
+        "export_s": 1.934,
+        "version": "5.6.0",
+        "process_wall_s": 6.19718425598694
+      },
+      {
+        "import_s": 0.005,
+        "construct_s": 0.125,
+        "export_s": 1.792,
+        "version": "5.6.0",
+        "process_wall_s": 5.499062379007228
+      },
+      {
+        "import_s": 0.006,
+        "construct_s": 0.134,
+        "export_s": 1.826,
+        "version": "5.6.0",
+        "process_wall_s": 5.365259471989702
+      },
+      {
+        "import_s": 0.006,
+        "construct_s": 0.15,
+        "export_s": 1.789,
+        "version": "5.6.0",
+        "process_wall_s": 5.864566370029934
+      },
+      {
+        "import_s": 0.009,
+        "construct_s": 0.151,
+        "export_s": 1.961,
+        "version": "5.6.0",
+        "process_wall_s": 6.367263570020441
+      }
+    ]
+  },
+  "median_seconds": {
+    "OpenSciencePipe": {
+      "import_s": 0.014743484032806009,
+      "construct_s": 0.31571950198849663,
+      "export_s": 1.5626225550076924,
+      "process_wall_s": 2.4970580639783293
+    },
+    "bibliometrix": {
+      "import_s": 0.006,
+      "construct_s": 0.146,
+      "export_s": 1.826,
+      "process_wall_s": 5.864566370029934
+    }
+  }
+}
