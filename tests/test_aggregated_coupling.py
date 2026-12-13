@@ -193,7 +193,7 @@ def test_latex_export_and_escaping(tmp_path):
         ]
     )
     out_path = export_aggregated_coupling_table(str(tmp_path), nodes_df=nodes_df, entity_type="source")
-    assert out_path.endswith("tables/tab_aggregated_coupling.tex")
+    assert out_path.replace("\\", "/").endswith("tables/tab_aggregated_coupling.tex")
     with open(out_path, "r", encoding="utf-8") as f:
         tex = f.read()
 
