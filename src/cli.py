@@ -5,7 +5,10 @@ import os
 import sys
 from datetime import datetime, timezone
 
-from src.core.nlp import DEFAULT_TOPIC_MIN_CLUSTER_SIZE
+try:
+    from src.core.nlp import DEFAULT_TOPIC_MIN_CLUSTER_SIZE
+except ImportError:
+    DEFAULT_TOPIC_MIN_CLUSTER_SIZE = 10
 from src.orchestrators.pipeline_manager import PipelineManager
 
 # Path to cloud-unlock RAM-disk credentials (KeePassXC-backed tmpfs)
