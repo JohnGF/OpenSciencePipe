@@ -2180,6 +2180,36 @@ class Visualization:
         from src.core.historiograph import plot_historiograph
         return plot_historiograph(historio_result, save_path=save_path, title=title)
 
+    def plot_rpys(self, rpys_result, save_path: str = None, title: str = "Reference Publication Year Spectroscopy (RPYS)"):
+        """Plot RPYS reference counts and 5-year median deviation."""
+        from src.core.rpys import plot_rpys
+        return plot_rpys(rpys_result, save_path=save_path, title=title)
+
+    def plot_three_field_sankey(self, three_field_result, save_path: str = None, title: str = "Three-Field Plot"):
+        """Plot 3-column Sankey diagram from a ThreeFieldResult."""
+        from src.core.three_field import plot_three_field_sankey
+        return plot_three_field_sankey(three_field_result, save_path=save_path, title=title)
+
+    def plot_bradford_law(self, bradford_result, save_path: str = None):
+        """Plot Bradford's Law of Scattering curve with Zone 1/2/3 shading."""
+        from src.core.scientometrics import plot_bradford_law
+        return plot_bradford_law(bradford_result, save_path=save_path)
+
+    def plot_lotka_law(self, lotka_result, save_path: str = None):
+        """Plot Lotka's Law observed vs theoretical author productivity."""
+        from src.core.scientometrics import plot_lotka_law
+        return plot_lotka_law(lotka_result, save_path=save_path)
+
+    def plot_source_cocitation_network(self, source_cocit_result, save_path: str = None, top_n: int = 40):
+        """Plot journal/source co-citation network."""
+        from src.core.scientometrics import plot_source_cocitation_network
+        return plot_source_cocitation_network(source_cocit_result, save_path=save_path, top_n=top_n)
+
+    def plot_aggregated_coupling_network(self, agg_result, save_path: str = None, top_n: int = 50, title: str = None):
+        """Plot aggregated bibliographic coupling network (author/source/country)."""
+        from src.core.aggregated_coupling import plot_aggregated_coupling_network
+        return plot_aggregated_coupling_network(agg_result, save_path=save_path, top_n=top_n, title=title)
+
 
 # Backwards-compatible alias: the co-word visualization API refers to this class as Visualizer.
 Visualizer = Visualization

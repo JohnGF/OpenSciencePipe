@@ -18,6 +18,9 @@ from .coword_exporter import export_coword_themes_table
 from .author_cocitation_exporter import export_author_cocitation_table
 from .thematic_evolution_exporter import export_thematic_evolution_table
 from .historiograph_exporter import export_historiograph_table
+from .rpys_exporter import export_rpys_table
+from .scientometrics_exporter import export_bradford_table, export_author_impact_table
+from .aggregated_coupling_exporter import export_aggregated_coupling_table
 
 __all__ = [
     "export_author_table",
@@ -36,5 +39,9 @@ __all__ = [
     "export_author_cocitation_table",
     "export_thematic_evolution_table",
     "export_historiograph_table",
+    "export_rpys_table",
+    "export_bradford_table",
+    "export_author_impact_table",
+    "export_aggregated_coupling_table",
 ]
 

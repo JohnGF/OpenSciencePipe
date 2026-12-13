@@ -348,6 +348,134 @@ class AnalysisOrchestrator:
                 print(f">>> [ERROR] Failed to run historiographic citation paths: {e}")
                 logger.error(f"Failed to run historiographic citation paths: {e}")
 
+        # 3f. Reference Publication Year Spectroscopy (RPYS)
+        if self._should_run("rpys", self.config.get("skip_rpys", False)) and "References" in df_pd.columns:
+            print("\n>>> [STAGE 3.3f] RPYS - Detecting historical reference peaks...")
+            t_stage = time.time()
+            try:
+                from src.core.rpys import RPYSAnalyzer
+                from src.core.exporters.rpys_exporter import export_rpys_table
+
+                rpys_result = RPYSAnalyzer().analyze(df_pd, references_col="References")
+                data_dir = os.path.join(self.output_dir, "data")
+                os.makedirs(data_dir, exist_ok=True)
+                rpys_result.yearly_df.to_csv(os.path.join(data_dir, "rpys_yearly.csv"), index=False)
+                rpys_result.peaks_df.to_csv(os.path.join(data_dir, "rpys_peaks.csv"), index=False)
+
+                self.viz.plot_rpys(
+                    rpys_result,
+                    save_path=os.path.join(self.figures_dir, "Figure_rpys.pdf"),
+                )
+                export_rpys_table(self.output_dir, peaks_df=rpys_result.peaks_df)
+                _print_stage_summary(
+                    "RPYS",
+                    [f"Reference Years Spanned: {len(rpys_result.yearly_df):,}", f"Peak Years Detected: {len(rpys_result.peaks_df):,}"],
+                    elapsed_sec=time.time() - t_stage,
+                )
+            except Exception as e:
+                logger.error(f"Failed to run RPYS: {e}")
+
+        # 3g. Three-Field Plot (Authors x Keywords x Sources)
+        if self._should_run("three_field", self.config.get("skip_three_field", False)):
+            print("\n>>> [STAGE 3.3g] Three-Field Plot - Mapping Authors x Keywords x Sources...")
+            t_stage = time.time()
+            try:
+                from src.core.three_field import ThreeFieldAnalyzer
+
+                top_n = int(self.config.get("three_field_top_n", 10))
+                tf_result = ThreeFieldAnalyzer(top_n_per_field=top_n).analyze(df_pd)
+                if not tf_result.links_df.empty:
+                    data_dir = os.path.join(self.output_dir, "data")
+                    os.makedirs(data_dir, exist_ok=True)
+                    tf_result.nodes_df.to_csv(os.path.join(data_dir, "three_field_nodes.csv"), index=False)
+                    tf_result.links_df.to_csv(os.path.join(data_dir, "three_field_links.csv"), index=False)
+                    self.viz.plot_three_field_sankey(
+                        tf_result,
+                        save_path=os.path.join(self.figures_dir, "Figure_three_field.pdf"),
+                    )
+                _print_stage_summary(
+                    "Three-Field Plot",
+                    [f"Nodes: {len(tf_result.nodes_df):,}", f"Flow Links: {len(tf_result.links_df):,}"],
+                    elapsed_sec=time.time() - t_stage,
+                )
+            except Exception as e:
+                logger.error(f"Failed to run Three-Field Plot: {e}")
+
+        # 3h. Bradford's Law, Lotka's Law, Author Impact Metrics & Source Co-Citation
+        if self._should_run("scientometrics", self.config.get("skip_scientometrics", False)):
+            print("\n>>> [STAGE 3.3h] Scientometric Laws & Impact - Running Bradford, Lotka, h/g/m-index, and Source Co-Citation...")
+            t_stage = time.time()
+            try:
+                from src.core.scientometrics import BradfordAnalyzer, LotkaAnalyzer, SourceCoCitationAnalyzer
+                from src.core.exporters.scientometrics_exporter import export_bradford_table, export_author_impact_table
+
+                data_dir = os.path.join(self.output_dir, "data")
+                os.makedirs(data_dir, exist_ok=True)
+
+                bradford_res = BradfordAnalyzer().analyze(df_pd)
+                if not bradford_res.sources_df.empty:
+                    bradford_res.sources_df.to_csv(os.path.join(data_dir, "bradford_sources.csv"), index=False)
+                    bradford_res.zones_df.to_csv(os.path.join(data_dir, "bradford_zones.csv"), index=False)
+                    self.viz.plot_bradford_law(bradford_res, save_path=os.path.join(self.figures_dir, "Figure_bradford_law.pdf"))
+                    export_bradford_table(self.output_dir, zones_df=bradford_res.zones_df, sources_df=bradford_res.sources_df)
+
+                lotka_res = LotkaAnalyzer().analyze(df_pd)
+                if not lotka_res.author_metrics_df.empty:
+                    lotka_res.distribution_df.to_csv(os.path.join(data_dir, "lotka_distribution.csv"), index=False)
+                    lotka_res.author_metrics_df.to_csv(os.path.join(data_dir, "author_impact_metrics.csv"), index=False)
+                    self.viz.plot_lotka_law(lotka_res, save_path=os.path.join(self.figures_dir, "Figure_lotka_law.pdf"))
+                    export_author_impact_table(self.output_dir, author_metrics_df=lotka_res.author_metrics_df)
+
+                if "References" in df_pd.columns:
+                    src_cocit = SourceCoCitationAnalyzer().analyze(df_pd)
+                    if not src_cocit.nodes_df.empty:
+                        src_cocit.nodes_df.to_csv(os.path.join(data_dir, "source_cocitation_nodes.csv"), index=False)
+                        src_cocit.edges_df.to_csv(os.path.join(data_dir, "source_cocitation_edges.csv"), index=False)
+                        self.viz.plot_source_cocitation_network(
+                            src_cocit,
+                            save_path=os.path.join(self.figures_dir, "Figure_source_cocitation.pdf"),
+                        )
+
+                _print_stage_summary(
+                    "Scientometric Laws & Impact",
+                    [
+                        f"Bradford Multiplier k: {bradford_res.bradford_multiplier:.2f}",
+                        f"Lotka Exponent beta: {lotka_res.beta:.2f}",
+                        f"Authors Ranked: {len(lotka_res.author_metrics_df):,}",
+                    ],
+                    elapsed_sec=time.time() - t_stage,
+                )
+            except Exception as e:
+                logger.error(f"Failed to run scientometric laws: {e}")
+
+        # 3i. Aggregated Bibliographic Coupling (Source / Author / Country)
+        if self._should_run("aggregated_coupling", self.config.get("skip_aggregated_coupling", False)) and "References" in df_pd.columns:
+            print("\n>>> [STAGE 3.3i] Aggregated Bibliographic Coupling - Mapping shared reference fronts...")
+            t_stage = time.time()
+            try:
+                from src.core.aggregated_coupling import AggregatedCouplingAnalyzer
+                from src.core.exporters.aggregated_coupling_exporter import export_aggregated_coupling_table
+
+                entity_type = self.config.get("agg_coupling_entity", "source")
+                agg_res = AggregatedCouplingAnalyzer(entity_type=entity_type).analyze(df_pd)
+                data_dir = os.path.join(self.output_dir, "data")
+                os.makedirs(data_dir, exist_ok=True)
+                agg_res.nodes_df.to_csv(os.path.join(data_dir, f"aggregated_coupling_{entity_type}_nodes.csv"), index=False)
+                agg_res.edges_df.to_csv(os.path.join(data_dir, f"aggregated_coupling_{entity_type}_edges.csv"), index=False)
+
+                self.viz.plot_aggregated_coupling_network(
+                    agg_res,
+                    save_path=os.path.join(self.figures_dir, f"Figure_aggregated_coupling_{entity_type}.pdf"),
+                )
+                export_aggregated_coupling_table(self.output_dir, nodes_df=agg_res.nodes_df, entity_type=entity_type)
+                _print_stage_summary(
+                    "Aggregated Bibliographic Coupling",
+                    [f"Entity Type: {entity_type}", f"Nodes: {len(agg_res.nodes_df):,}", f"Coupling Edges: {len(agg_res.edges_df):,}"],
+                    elapsed_sec=time.time() - t_stage,
+                )
+            except Exception as e:
+                logger.error(f"Failed to run aggregated bibliographic coupling: {e}")
+
         # 4. NLP
         if self._should_run("nlp", self.config.get("skip_nlp", False)):
             print("\n>>> [STAGE 3.4] Topic Modeling - Running BERTopic clustering and theme extraction...")

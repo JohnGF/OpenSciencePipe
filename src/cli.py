@@ -81,6 +81,8 @@ _RUN_CONFIG_KEYS = (
     "aca_min_citations",
     "evolution_periods",
     "historiograph_top_n",
+    "agg_coupling_entity",
+    "three_field_top_n",
     "subcluster_threshold",
     "subcluster_passes",
     "include_preprints",
@@ -333,6 +335,14 @@ def main():
     parser.add_argument("--aca-min-citations", type=int, default=2, help="Minimum cited-author count for author co-citation analysis")
     parser.add_argument("--evolution-periods", type=int, default=3, help="Number of time slices for keyword thematic evolution")
     parser.add_argument("--historiograph-top-n", type=int, default=30, help="Maximum milestone papers in historiographic citation paths")
+    parser.add_argument(
+        "--agg-coupling-entity",
+        type=str,
+        choices=["source", "author", "country"],
+        default="source",
+        help="Entity level for aggregated bibliographic coupling",
+    )
+    parser.add_argument("--three-field-top-n", type=int, default=10, help="Top items per column in Three-Field Sankey plot")
 
 
     # Key Management & Onboarding
@@ -486,6 +496,8 @@ def main():
     config["aca_min_citations"] = args.aca_min_citations
     config["evolution_periods"] = args.evolution_periods
     config["historiograph_top_n"] = args.historiograph_top_n
+    config["agg_coupling_entity"] = args.agg_coupling_entity
+    config["three_field_top_n"] = args.three_field_top_n
     config["subcluster_threshold"] = args.subcluster_threshold
     config["subcluster_passes"] = args.subcluster_passes
     config["include_preprints"] = args.include_preprints
