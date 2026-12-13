@@ -5,7 +5,11 @@ from typing import Optional, List
 import polars as pl
 import pandas as pd
 
-from src.core.nlp import BERTopicPipeline, DEFAULT_TOPIC_MIN_CLUSTER_SIZE, detect_bursts_kleinberg
+from src.core.nlp import BERTopicPipeline, detect_bursts_kleinberg
+try:
+    from src.core.nlp import DEFAULT_TOPIC_MIN_CLUSTER_SIZE
+except ImportError:
+    DEFAULT_TOPIC_MIN_CLUSTER_SIZE = 10
 from src.core.network import NetworkAnalysis
 from src.core.viz import Visualization
 from src.core.countries import CountryAnalysis
