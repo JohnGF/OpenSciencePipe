@@ -25,3 +25,16 @@ uv run python benchmarks/meta_analysis/run.py --rscript /path/to/Rscript \
 The runner writes a JSON report, including input hashes and both estimates. It exits unsuccessfully if any fixture disagrees or if OpenSciencePipe changes a supplied variance. The checked-in report was reproduced with `metafor` 5.0-1.
 
 Sources: [metafor documentation and datasets](https://cran.r-project.org/web/packages/metafor/refman/metafor.html), [Viechtbauer (2010)](https://www.jstatsoft.org/article/view/v036i03).
+
+## Candidate extraction stress test
+
+The 17 authored excerpts in [extraction_cases.json](extraction_cases.json) test the real abstract-text extractor on cases with known answers. They cover explicit standardized mean differences, primary outcomes preceded by competing estimates, alternate notation, and reports with no eligible standardized effect. Variance references are reported SE squared or, for the explicit symmetric 95% normal confidence interval, its half-width divided by the standard-normal 97.5th percentile and squared. A candidate is counted as a match only when it agrees within numerical tolerance. The pilot measures neither PDF parsing nor human extraction time.
+
+```bash
+uv run python benchmarks/meta_analysis/benchmark_extraction.py \
+  --output /tmp/opensciencepipe-extraction-results.json
+```
+
+Among 13 excerpts with an eligible effect, seven candidate effects match, four are different, and two are missing. None of the 13 matched both the reference effect and the sampling variance. All four wrong point estimates selected a preceding estimate for a different outcome, follow-up, pilot, or cited study. Of four excerpts without an eligible effect, three led to abstention and one converted standalone classification accuracy to an effect proxy. The reviewed-effects workflow keeps suggestions separate from the final values supplied to the pooling engine.
+
+These are deliberately selected synthetic cases. The counts measure behavior on this fixture and do not estimate accuracy on published studies or reviewer time saved. The [case-level results](extraction-results.json) retain the reference and candidate values so readers can reproduce and inspect the errors.

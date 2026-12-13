@@ -1,0 +1,19 @@
+[
+  {"id":"explicit_positive","pattern":"single reported SMD","text":"For the primary endpoint, N = 50 and Cohen's d = 0.30 (SE = 0.20).","effect":0.30,"variance":0.04},
+  {"id":"explicit_negative","pattern":"single reported SMD","text":"At the prespecified follow-up, N = 80 and Cohen's d = -0.25 (SE = 0.12).","effect":-0.25,"variance":0.0144},
+  {"id":"explicit_zero","pattern":"single reported SMD","text":"For the primary contrast, N = 60 and Cohen's d = 0.00 (SE = 0.15).","effect":0.00,"variance":0.0225},
+  {"id":"explicit_midpoint","pattern":"single reported SMD","text":"The primary contrast was Cohen's d = 0.65 (SE = 0.18); N = 72.","effect":0.65,"variance":0.0324},
+  {"id":"signed_positive","pattern":"single reported SMD","text":"Posttest primary outcome: Cohen's d = +.35 (SE = .10); N = 100.","effect":0.35,"variance":0.01},
+  {"id":"secondary_first","pattern":"multiple estimates","text":"The exploratory outcome had Cohen's d = 0.78. The prespecified primary endpoint had Cohen's d = 0.24 (SE = 0.14). N = 120.","effect":0.24,"variance":0.0196},
+  {"id":"pilot_first","pattern":"multiple estimates","text":"The pilot gave Cohen's d = 0.81. In the main study (N = 135), the primary estimate was Cohen's d = 0.26 (SE = 0.16).","effect":0.26,"variance":0.0256},
+  {"id":"followup_first","pattern":"multiple estimates","text":"The 12-month follow-up gave Cohen's d = 0.15. The requested primary endpoint at six months was Cohen's d = 0.41 (SE = 0.17), N = 90.","effect":0.41,"variance":0.0289},
+  {"id":"primary_first","pattern":"multiple estimates","text":"Primary outcome: Cohen's d = 0.42 (SE = 0.11). A secondary outcome yielded Cohen's d = 0.18. N = 150.","effect":0.42,"variance":0.0121},
+  {"id":"comparison_cited","pattern":"multiple estimates","text":"Prior work reported Cohen's d = 0.70. In the present sample (N = 58), the primary outcome gave Cohen's d = -0.12 (SE = 0.19).","effect":-0.12,"variance":0.0361},
+  {"id":"no_equals","pattern":"alternate notation","text":"The primary estimate was Cohen's d of 0.37 with SE = 0.18 (N = 60).","effect":0.37,"variance":0.0324},
+  {"id":"unicode_minus","pattern":"alternate notation","text":"The prespecified comparison yielded Cohen's d = −0.40, SE = 0.20 (N = 53).","effect":-0.40,"variance":0.04},
+  {"id":"trailing_ci","pattern":"alternate notation","text":"For the primary outcome, Cohen's d = 0.45 (95% confidence interval 0.15 to 0.75); N = 83.","effect":0.45,"variance":0.023428599446430515},
+  {"id":"accuracy_only","pattern":"no eligible SMD","text":"The classifier achieved accuracy = 93% on a single test set of 180 items. No between-group contrast was estimated.","effect":null,"variance":null},
+  {"id":"percent_change_only","pattern":"no eligible SMD","text":"Production increased by 15% relative to the previous month. There was no control group and no standardized effect estimate.","effect":null,"variance":null},
+  {"id":"single_mean","pattern":"no eligible SMD","text":"A descriptive survey (N = 42) reported M = 3.5 and SD = 1.2 for a single group.","effect":null,"variance":null},
+  {"id":"methods_only","pattern":"no eligible SMD","text":"The protocol planned a randomized comparison and estimated that N = 200 participants would be required. Results were unavailable.","effect":null,"variance":null}
+]

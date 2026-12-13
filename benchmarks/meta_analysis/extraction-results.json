@@ -1,0 +1,189 @@
+{
+  "fixture_sha256": "7649f7e779531a82b9404ef78cb320055e361957c880cbcbf448c9a3b2273afa",
+  "cases": 17,
+  "effect_counts": {
+    "abstained": 3,
+    "different": 4,
+    "ineligible_candidate": 1,
+    "match": 7,
+    "missing": 2
+  },
+  "variance_counts": {
+    "abstained": 3,
+    "different": 11,
+    "ineligible_candidate": 1,
+    "missing": 2
+  },
+  "outcomes": [
+    {
+      "id": "explicit_positive",
+      "pattern": "single reported SMD",
+      "reference_effect": 0.3,
+      "candidate_effect": 0.3,
+      "effect_status": "match",
+      "reference_variance": 0.04,
+      "candidate_variance": 0.0809,
+      "variance_status": "different"
+    },
+    {
+      "id": "explicit_negative",
+      "pattern": "single reported SMD",
+      "reference_effect": -0.25,
+      "candidate_effect": -0.25,
+      "effect_status": "match",
+      "reference_variance": 0.0144,
+      "candidate_variance": 0.050390625,
+      "variance_status": "different"
+    },
+    {
+      "id": "explicit_zero",
+      "pattern": "single reported SMD",
+      "reference_effect": 0.0,
+      "candidate_effect": 0.0,
+      "effect_status": "match",
+      "reference_variance": 0.0225,
+      "candidate_variance": 0.06666666666666667,
+      "variance_status": "different"
+    },
+    {
+      "id": "explicit_midpoint",
+      "pattern": "single reported SMD",
+      "reference_effect": 0.65,
+      "candidate_effect": 0.65,
+      "effect_status": "match",
+      "reference_variance": 0.0324,
+      "candidate_variance": 0.05848958333333333,
+      "variance_status": "different"
+    },
+    {
+      "id": "signed_positive",
+      "pattern": "single reported SMD",
+      "reference_effect": 0.35,
+      "candidate_effect": 0.35,
+      "effect_status": "match",
+      "reference_variance": 0.01,
+      "candidate_variance": 0.0406125,
+      "variance_status": "different"
+    },
+    {
+      "id": "secondary_first",
+      "pattern": "multiple estimates",
+      "reference_effect": 0.24,
+      "candidate_effect": 0.78,
+      "effect_status": "different",
+      "reference_variance": 0.0196,
+      "candidate_variance": 0.035868333333333335,
+      "variance_status": "different"
+    },
+    {
+      "id": "pilot_first",
+      "pattern": "multiple estimates",
+      "reference_effect": 0.26,
+      "candidate_effect": 0.81,
+      "effect_status": "different",
+      "reference_variance": 0.0256,
+      "candidate_variance": 0.03205962962962963,
+      "variance_status": "different"
+    },
+    {
+      "id": "followup_first",
+      "pattern": "multiple estimates",
+      "reference_effect": 0.41,
+      "candidate_effect": 0.15,
+      "effect_status": "different",
+      "reference_variance": 0.0289,
+      "candidate_variance": 0.044569444444444446,
+      "variance_status": "different"
+    },
+    {
+      "id": "primary_first",
+      "pattern": "multiple estimates",
+      "reference_effect": 0.42,
+      "candidate_effect": 0.42,
+      "effect_status": "match",
+      "reference_variance": 0.0121,
+      "candidate_variance": 0.027254666666666667,
+      "variance_status": "different"
+    },
+    {
+      "id": "comparison_cited",
+      "pattern": "multiple estimates",
+      "reference_effect": -0.12,
+      "candidate_effect": 0.7,
+      "effect_status": "different",
+      "reference_variance": 0.0361,
+      "candidate_variance": 0.0731896551724138,
+      "variance_status": "different"
+    },
+    {
+      "id": "no_equals",
+      "pattern": "alternate notation",
+      "reference_effect": 0.37,
+      "candidate_effect": null,
+      "effect_status": "missing",
+      "reference_variance": 0.0324,
+      "candidate_variance": null,
+      "variance_status": "missing"
+    },
+    {
+      "id": "unicode_minus",
+      "pattern": "alternate notation",
+      "reference_effect": -0.4,
+      "candidate_effect": null,
+      "effect_status": "missing",
+      "reference_variance": 0.04,
+      "candidate_variance": null,
+      "variance_status": "missing"
+    },
+    {
+      "id": "trailing_ci",
+      "pattern": "alternate notation",
+      "reference_effect": 0.45,
+      "candidate_effect": 0.45,
+      "effect_status": "match",
+      "reference_variance": 0.023428599446430515,
+      "candidate_variance": 0.04941265060240964,
+      "variance_status": "different"
+    },
+    {
+      "id": "accuracy_only",
+      "pattern": "no eligible SMD",
+      "reference_effect": null,
+      "candidate_effect": 1.0750000000000002,
+      "effect_status": "ineligible_candidate",
+      "reference_variance": null,
+      "candidate_variance": 0.15259375,
+      "variance_status": "ineligible_candidate"
+    },
+    {
+      "id": "percent_change_only",
+      "pattern": "no eligible SMD",
+      "reference_effect": null,
+      "candidate_effect": null,
+      "effect_status": "abstained",
+      "reference_variance": null,
+      "candidate_variance": null,
+      "variance_status": "abstained"
+    },
+    {
+      "id": "single_mean",
+      "pattern": "no eligible SMD",
+      "reference_effect": null,
+      "candidate_effect": null,
+      "effect_status": "abstained",
+      "reference_variance": null,
+      "candidate_variance": null,
+      "variance_status": "abstained"
+    },
+    {
+      "id": "methods_only",
+      "pattern": "no eligible SMD",
+      "reference_effect": null,
+      "candidate_effect": null,
+      "effect_status": "abstained",
+      "reference_variance": null,
+      "candidate_variance": null,
+      "variance_status": "abstained"
+    }
+  ]
+}
