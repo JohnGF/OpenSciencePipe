@@ -9,6 +9,8 @@ import numpy as np
 import pandas as pd
 import polars as pl
 
+from src.core.gpu_graph_utils import cluster_and_centrality, sparse_cooccurrence_pairs
+
 logger = logging.getLogger(__name__)
 
 VALID_NORMALIZATIONS = (
@@ -71,6 +73,7 @@ class CoWordAnalyzer:
         normalization: str = "association_strength",
         term_mapping: Optional[Dict[str, str]] = None,
         min_cooccurrence: int = 1,
+        use_gpu: bool = True,
     ) -> None:
         if normalization not in VALID_NORMALIZATIONS:
             raise ValueError(
@@ -85,6 +88,7 @@ class CoWordAnalyzer:
             else {}
         )
         self.min_cooccurrence = min_cooccurrence
+        self.use_gpu = bool(use_gpu)
 
     def extract_keyword_lists(
         self, df: pl.DataFrame, keyword_col: str = "Author Keywords"
@@ -220,36 +224,20 @@ class CoWordAnalyzer:
         if num_documents == 0:
             return self._empty_result(num_documents=0)
 
-        freq_counter: Counter = Counter()
-        cooc_counter: Counter = Counter()
-
-        for kws in keyword_lists:
-            if not kws:
-                continue
-            for kw in kws:
-                freq_counter[kw] += 1
-            sorted_kws = sorted(kws)
-            for i in range(len(sorted_kws)):
-                for j in range(i + 1, len(sorted_kws)):
-                    cooc_counter[(sorted_kws[i], sorted_kws[j])] += 1
-
-        valid_keywords = {
-            kw for kw, freq in freq_counter.items() if freq >= self.min_freq
-        }
-        if not valid_keywords:
+        freq_counter, cooc_pairs = sparse_cooccurrence_pairs(
+            keyword_lists,
+            min_freq=self.min_freq,
+            min_cooccurrence=self.min_cooccurrence,
+        )
+        if not freq_counter:
             return self._empty_result(num_documents=num_documents)
 
         graph = nx.Graph()
-        for kw in sorted(valid_keywords):
+        for kw in sorted(freq_counter):
             graph.add_node(kw, frequency=int(freq_counter[kw]))
 
         edge_records: List[Dict[str, Any]] = []
-        for (src, tgt), c_ij in sorted(cooc_counter.items()):
-            if src not in valid_keywords or tgt not in valid_keywords:
-                continue
-            if c_ij < self.min_cooccurrence:
-                continue
-
+        for src, tgt, c_ij in cooc_pairs:
             metrics = self._compute_edge_metrics(
                 freq_counter[src], freq_counter[tgt], c_ij
             )
@@ -275,7 +263,13 @@ class CoWordAnalyzer:
             else pd.DataFrame(columns=EDGES_COLUMNS)
         )
 
-        raw_communities = self._detect_communities(graph)
+        node_to_cid, betweenness_dict = cluster_and_centrality(
+            graph, use_gpu=self.use_gpu
+        )
+        comm_map: Dict[int, set] = {}
+        for node, cid in node_to_cid.items():
+            comm_map.setdefault(cid, set()).add(node)
+        raw_communities = list(comm_map.values())
         # Sort communities deterministically: highest total frequency, then size, then first keyword
         sorted_communities = sorted(
             raw_communities,
@@ -302,18 +296,7 @@ class CoWordAnalyzer:
                 graph.nodes[kw]["cluster"] = cid
                 graph.nodes[kw]["theme_name"] = theme_name
 
-        # Compute node centrality metrics
-        num_nodes = graph.number_of_nodes()
-        if graph.number_of_edges() > 0:
-            if num_nodes > 500:
-                betweenness_dict = nx.betweenness_centrality(
-                    graph, k=min(num_nodes, 500), weight="weight", seed=42
-                )
-            else:
-                betweenness_dict = nx.betweenness_centrality(graph, weight="weight")
-        else:
-            betweenness_dict = {kw: 0.0 for kw in graph.nodes()}
-
+        # Node centrality metrics computed via cluster_and_centrality above
         node_records: List[Dict[str, Any]] = []
         for kw in sorted(graph.nodes(), key=lambda k: (-freq_counter[k], k)):
             cid = node_cluster[kw]

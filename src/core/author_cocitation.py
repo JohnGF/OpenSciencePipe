@@ -11,6 +11,8 @@ import networkx as nx
 import numpy as np
 import pandas as pd
 
+from src.core.gpu_graph_utils import cluster_and_centrality, sparse_cooccurrence_pairs
+
 logger = logging.getLogger(__name__)
 
 VALID_NORMALIZATIONS = (
@@ -86,6 +88,7 @@ class AuthorCoCitationAnalyzer:
         min_citations: int = 2,
         min_co_citations: int = 1,
         normalization: str = "salton_cosine",
+        use_gpu: bool = True,
     ) -> None:
         if normalization not in VALID_NORMALIZATIONS:
             raise ValueError(
@@ -95,6 +98,7 @@ class AuthorCoCitationAnalyzer:
         self.min_citations = int(min_citations)
         self.min_co_citations = int(min_co_citations)
         self.normalization = normalization
+        self.use_gpu = bool(use_gpu)
 
     def extract_cited_author(self, ref_str: str) -> Optional[str]:
         """Extract and normalize the first/lead cited author from a reference string.
@@ -355,23 +359,12 @@ class AuthorCoCitationAnalyzer:
                 num_mapped_references=mapped_refs,
             )
 
-        freq_counter: Counter = Counter()
-        cooc_counter: Counter = Counter()
-
-        for authors in doc_author_sets:
-            if not authors:
-                continue
-            for author in authors:
-                freq_counter[author] += 1
-            sorted_authors = sorted(authors)
-            for i in range(len(sorted_authors)):
-                for j in range(i + 1, len(sorted_authors)):
-                    cooc_counter[(sorted_authors[i], sorted_authors[j])] += 1
-
-        valid_authors = {
-            author for author, count in freq_counter.items() if count >= self.min_citations
-        }
-        if not valid_authors:
+        freq_counter, cooc_pairs = sparse_cooccurrence_pairs(
+            doc_author_sets,
+            min_freq=self.min_citations,
+            min_cooccurrence=self.min_co_citations,
+        )
+        if not freq_counter:
             return self._empty_result(
                 num_documents=num_documents,
                 num_references=total_refs,
@@ -379,16 +372,11 @@ class AuthorCoCitationAnalyzer:
             )
 
         graph = nx.Graph()
-        for author in sorted(valid_authors):
+        for author in sorted(freq_counter):
             graph.add_node(author, citations=int(freq_counter[author]))
 
         edge_records: List[Dict[str, Any]] = []
-        for (src, tgt), c_ij in sorted(cooc_counter.items()):
-            if src not in valid_authors or tgt not in valid_authors:
-                continue
-            if c_ij < self.min_co_citations:
-                continue
-
+        for src, tgt, c_ij in cooc_pairs:
             metrics = self._compute_edge_metrics(
                 freq_counter[src], freq_counter[tgt], c_ij
             )
@@ -424,7 +412,13 @@ class AuthorCoCitationAnalyzer:
             else pd.DataFrame(columns=EDGES_COLUMNS)
         )
 
-        raw_communities = self._detect_communities(graph)
+        node_to_cid, betweenness_dict = cluster_and_centrality(
+            graph, use_gpu=self.use_gpu
+        )
+        comm_map: Dict[int, set] = {}
+        for node, cid in node_to_cid.items():
+            comm_map.setdefault(cid, set()).add(node)
+        raw_communities = list(comm_map.values())
         sorted_communities = sorted(
             raw_communities,
             key=lambda comm: (
@@ -458,17 +452,6 @@ class AuthorCoCitationAnalyzer:
             if cluster_records
             else pd.DataFrame(columns=CLUSTERS_COLUMNS)
         )
-
-        num_nodes = graph.number_of_nodes()
-        if graph.number_of_edges() > 0:
-            if num_nodes > 500:
-                betweenness_dict = nx.betweenness_centrality(
-                    graph, k=min(num_nodes, 500), weight="weight", seed=42
-                )
-            else:
-                betweenness_dict = nx.betweenness_centrality(graph, weight="weight")
-        else:
-            betweenness_dict = {author: 0.0 for author in graph.nodes()}
 
         node_records: List[Dict[str, Any]] = []
         for author in sorted(graph.nodes(), key=lambda a: (-freq_counter[a], a)):

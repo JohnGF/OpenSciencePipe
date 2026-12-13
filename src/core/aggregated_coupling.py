@@ -8,8 +8,11 @@ from typing import Any, Dict, List, Optional, Set
 
 import matplotlib.pyplot as plt
 import networkx as nx
+import numpy as np
 import pandas as pd
+from scipy import sparse as sp
 
+from src.core.gpu_graph_utils import cluster_and_centrality
 from src.core.ingestion import extract_countries
 
 logger = logging.getLogger(__name__)
@@ -75,6 +78,7 @@ class AggregatedCouplingAnalyzer:
         min_papers: int = 1,
         min_shared_refs: int = 1,
         normalization: str = "salton_cosine",
+        use_gpu: bool = True,
     ) -> None:
         if entity_type not in VALID_ENTITY_TYPES:
             raise ValueError(
@@ -88,6 +92,7 @@ class AggregatedCouplingAnalyzer:
         self.min_papers = max(1, int(min_papers))
         self.min_shared_refs = max(1, int(min_shared_refs))
         self.normalization = normalization
+        self.use_gpu = bool(use_gpu)
 
     @staticmethod
     def _is_empty_val(val: Any) -> bool:
@@ -258,39 +263,55 @@ class AggregatedCouplingAnalyzer:
             )
 
         edge_records: List[Dict[str, Any]] = []
+        ref_to_idx: Dict[str, int] = {}
+        rows: List[int] = []
+        cols: List[int] = []
+        for ent_idx, entity in enumerate(eligible_entities):
+            for ref in entity_refs[entity]:
+                col_idx = ref_to_idx.get(ref)
+                if col_idx is None:
+                    col_idx = len(ref_to_idx)
+                    ref_to_idx[ref] = col_idx
+                rows.append(ent_idx)
+                cols.append(col_idx)
+
         n_ent = len(eligible_entities)
-        for i in range(n_ent):
-            e_i = eligible_entities[i]
-            refs_i = entity_refs[e_i]
-            len_i = len(refs_i)
-            for j in range(i + 1, n_ent):
-                e_j = eligible_entities[j]
-                refs_j = entity_refs[e_j]
-                shared = len(refs_i & refs_j)
-                if shared < self.min_shared_refs:
-                    continue
-                metrics = self._compute_edge_metrics(len_i, len(refs_j), shared)
-                weight = metrics[self.normalization]
-                graph.add_edge(
-                    e_i,
-                    e_j,
-                    shared_references=int(shared),
-                    weight=float(weight),
-                    salton_cosine=metrics["salton_cosine"],
-                    jaccard=metrics["jaccard"],
-                    association_strength=metrics["association_strength"],
-                )
-                edge_records.append(
-                    {
-                        "source": e_i,
-                        "target": e_j,
-                        "shared_references": int(shared),
-                        "weight": float(weight),
-                        "salton_cosine": metrics["salton_cosine"],
-                        "jaccard": metrics["jaccard"],
-                        "association_strength": metrics["association_strength"],
-                    }
-                )
+        n_refs = len(ref_to_idx)
+        if rows and n_refs > 0:
+            data = np.ones(len(rows), dtype=np.int64)
+            X = sp.csr_matrix(
+                (data, (rows, cols)), shape=(n_ent, n_refs), dtype=np.int64
+            )
+            C = (X @ X.T).tocoo()
+            for r, c, shared_val in zip(C.row, C.col, C.data):
+                if r < c and shared_val >= self.min_shared_refs:
+                    e_i = eligible_entities[int(r)]
+                    e_j = eligible_entities[int(c)]
+                    shared = int(shared_val)
+                    metrics = self._compute_edge_metrics(
+                        len(entity_refs[e_i]), len(entity_refs[e_j]), shared
+                    )
+                    weight = metrics[self.normalization]
+                    graph.add_edge(
+                        e_i,
+                        e_j,
+                        shared_references=shared,
+                        weight=float(weight),
+                        salton_cosine=metrics["salton_cosine"],
+                        jaccard=metrics["jaccard"],
+                        association_strength=metrics["association_strength"],
+                    )
+                    edge_records.append(
+                        {
+                            "source": e_i,
+                            "target": e_j,
+                            "shared_references": shared,
+                            "weight": float(weight),
+                            "salton_cosine": metrics["salton_cosine"],
+                            "jaccard": metrics["jaccard"],
+                            "association_strength": metrics["association_strength"],
+                        }
+                    )
 
         edges_df = (
             pd.DataFrame(edge_records, columns=EDGES_COLUMNS)
@@ -300,7 +321,13 @@ class AggregatedCouplingAnalyzer:
             else pd.DataFrame(columns=EDGES_COLUMNS)
         )
 
-        raw_communities = self._detect_communities(graph)
+        node_to_cid, betweenness_dict = cluster_and_centrality(
+            graph, use_gpu=self.use_gpu
+        )
+        comm_map: Dict[int, Set[str]] = {}
+        for node, cid in node_to_cid.items():
+            comm_map.setdefault(cid, set()).add(node)
+        raw_communities = list(comm_map.values())
         sorted_communities = sorted(
             raw_communities,
             key=lambda comm: (
@@ -335,17 +362,6 @@ class AggregatedCouplingAnalyzer:
             if cluster_records
             else pd.DataFrame(columns=CLUSTERS_COLUMNS)
         )
-
-        num_nodes = graph.number_of_nodes()
-        if graph.number_of_edges() > 0:
-            if num_nodes > 500:
-                betweenness_dict = nx.betweenness_centrality(
-                    graph, k=min(num_nodes, 500), weight="weight", seed=42
-                )
-            else:
-                betweenness_dict = nx.betweenness_centrality(graph, weight="weight")
-        else:
-            betweenness_dict = {entity: 0.0 for entity in graph.nodes()}
 
         node_records: List[Dict[str, Any]] = []
         for entity in sorted(
