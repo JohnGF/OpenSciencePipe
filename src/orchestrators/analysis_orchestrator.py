@@ -373,6 +373,7 @@ class AnalysisOrchestrator:
                     elapsed_sec=time.time() - t_stage,
                 )
             except Exception as e:
+                print(f">>> [ERROR] Failed to run RPYS: {e}")
                 logger.error(f"Failed to run RPYS: {e}")
 
         # 3g. Three-Field Plot (Authors x Keywords x Sources)
@@ -399,6 +400,7 @@ class AnalysisOrchestrator:
                     elapsed_sec=time.time() - t_stage,
                 )
             except Exception as e:
+                print(f">>> [ERROR] Failed to run Three-Field Plot: {e}")
                 logger.error(f"Failed to run Three-Field Plot: {e}")
 
         # 3h. Bradford's Law, Lotka's Law, Author Impact Metrics & Source Co-Citation
@@ -446,6 +448,7 @@ class AnalysisOrchestrator:
                     elapsed_sec=time.time() - t_stage,
                 )
             except Exception as e:
+                print(f">>> [ERROR] Failed to run scientometric laws: {e}")
                 logger.error(f"Failed to run scientometric laws: {e}")
 
         # 3i. Aggregated Bibliographic Coupling (Source / Author / Country)
@@ -474,6 +477,7 @@ class AnalysisOrchestrator:
                     elapsed_sec=time.time() - t_stage,
                 )
             except Exception as e:
+                print(f">>> [ERROR] Failed to run aggregated bibliographic coupling: {e}")
                 logger.error(f"Failed to run aggregated bibliographic coupling: {e}")
 
         # 4. NLP

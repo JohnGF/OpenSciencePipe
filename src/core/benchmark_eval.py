@@ -99,9 +99,11 @@ _SYNTH_AUTHORS = [
     "van Eck, N. J.", "Chen, C.", "Blei, D. M.", "Ding, Y.",
 ]
 
-# Large synthetic author pool so productivity follows a Lotka-like tail
-# (many single-paper authors, few prolific ones).
-_SYNTH_AUTHOR_POOL = [f"Author{i:02d}, A." for i in range(60)]
+# Large synthetic author pool with Zipfian selection probabilities so productivity
+# follows a Lotka-like inverse-power tail (many 1-paper authors, few prolific ones).
+_SYNTH_AUTHOR_POOL = [f"Author{i:03d}, A." for i in range(150)]
+_SYNTH_AUTHOR_PROBS = 1.0 / (np.arange(1, len(_SYNTH_AUTHOR_POOL) + 1) ** 1.25)
+_SYNTH_AUTHOR_PROBS /= _SYNTH_AUTHOR_PROBS.sum()
 
 _SYNTH_JOURNALS_CITED = [
     "Scientometrics", "Journal of Informetrics", "Research Policy",
@@ -126,12 +128,11 @@ def _build_synthetic_corpus() -> pd.DataFrame:
         keywords = "; ".join(kws[: 2 + int(rng.integers(0, 3))])
 
         n_authors = 1 + int(rng.integers(0, 3))
-        # Skewed (Lotka-like) productivity: first author drawn from a power
-        # distribution so a few authors publish many papers.
+        # Zipfian author sampling produces a true Lotka-like inverse-power
+        # productivity distribution (many single-paper authors, few prolific).
         pool = _SYNTH_AUTHOR_POOL
-        lead = min(len(pool) - 1, int(rng.power(3.0) * len(pool)))
-        coauthors = [int(rng.integers(0, len(pool))) for _ in range(n_authors - 1)]
-        authors = "; ".join(pool[a] for a in [lead] + coauthors)
+        chosen = rng.choice(len(pool), size=n_authors, replace=False, p=_SYNTH_AUTHOR_PROBS)
+        authors = "; ".join(pool[int(a)] for a in chosen)
 
         # Skewed source distribution for a meaningful Bradford curve.
         r = rng.random()

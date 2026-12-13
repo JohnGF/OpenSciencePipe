@@ -237,8 +237,8 @@ class LaTeXExporter:
                 try:
                     import shutil
                     shutil.copyfile(src_path, target_path)
-                except Exception:
-                    pass
+                except Exception as exc:
+                    logger.warning(f"Failed to copy figure {src_path} to {target_path}: {exc}")
 
     def export_annexes(self, force: bool = False):
         """Generates populated annex LaTeX files from analysis results."""
