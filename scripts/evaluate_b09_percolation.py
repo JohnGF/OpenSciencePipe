@@ -9,26 +9,10 @@ import sys
 import numpy as np
 import pandas as pd
 from scipy import sparse
-from scipy.sparse.csgraph import connected_components
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from src.core.citations import CitationsAnalysis
-
-
-def connectivity(label, rows, columns, node_count):
-    adjacency = sparse.csr_matrix(
-        (np.ones(len(rows), dtype=bool), (rows, columns)), shape=(node_count, node_count)
-    )
-    _, membership = connected_components(adjacency, directed=False)
-    active = (np.bincount(rows, minlength=node_count) + np.bincount(columns, minlength=node_count)) > 0
-    sizes = np.bincount(membership[active])
-    largest = int(sizes.max(initial=0))
-    return {
-        "rule": label, "edges": len(rows), "active_nodes": int(active.sum()),
-        "active_components": int(np.count_nonzero(sizes)), "largest_component": largest,
-        "largest_component_pct_active": 100 * largest / max(1, int(active.sum())),
-    }
+from src.core.citations import CitationsAnalysis, graph_connectivity
 
 
 def main():
@@ -50,11 +34,11 @@ def main():
     results = []
     for threshold in (1, 2, 3, 5, 10, 20, 50):
         keep = graph.data >= threshold
-        results.append(connectivity(
+        results.append(graph_connectivity(
             f"min_weight_{threshold}", graph.row[keep], graph.col[keep], graph.shape[0]
         ))
     preview = pd.Series(graph.data).nlargest(60).index.to_numpy()
-    results.append(connectivity("top_60_edges", graph.row[preview], graph.col[preview], graph.shape[0]))
+    results.append(graph_connectivity("top_60_edges", graph.row[preview], graph.col[preview], graph.shape[0]))
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("w", newline="", encoding="utf-8") as file:
         writer = csv.DictWriter(file, fieldnames=results[0], delimiter="\t")

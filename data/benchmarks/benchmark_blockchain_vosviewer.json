@@ -58,6 +58,7 @@
                 "rank": 5
             }
         ],
+        "cluster_provenance": "Kuzior and Sira (2022), Figure 3 (network visualization) and its accompanying discussion of the three prominent red, green, and blue groups. Stored labels summarize those groups and the keyword lists select and normalize descriptors from their discussion; the benchmark covers these three groups from the larger map.",
         "clusters": [
             {
                 "cluster_name": "Red Cluster: Blockchain Technology & Sustainability",

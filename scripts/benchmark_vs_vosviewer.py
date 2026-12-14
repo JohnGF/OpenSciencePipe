@@ -190,7 +190,8 @@ def run_benchmark(
         corpus = generate_synthetic_corpus(n_papers)
         for task in ("coword", "author_cocitation"):
             paper_terms, n_terms = _task_terms(corpus, task)
-            cooc = _build_csr(paper_terms, n_terms)
+            X = _build_csr(paper_terms, n_terms)
+            cooc = (X.T @ X).tocoo()
             edges_df = _coo_upper_edges(cooc)
             # Re-index active vertices 0..n_nodes-1 for VOSviewer 0-indexed TSV requirement
             active = np.unique(np.concatenate([edges_df["source"].to_numpy(), edges_df["destination"].to_numpy()]))

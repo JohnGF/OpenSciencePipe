@@ -58,6 +58,7 @@
             "toxicity",
             "heavy metals"
         ],
+        "cluster_provenance": "Yang et al. (2023), Section 3.5 and Figure 6(a–f), plus the subsequent cluster discussions. Source labels #0–#5 identify the reference themes. Keyword lists are curated descriptors of the themes; original term-by-term extraction was not recorded.",
         "clusters": [
             {
                 "cluster_name": "Cluster #0: Identification",

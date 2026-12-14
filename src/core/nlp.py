@@ -55,6 +55,9 @@ DEFAULT_TERM_MAPPING = {
     "explainable artificial intelligence": "explainable ai",
 }
 
+DEFAULT_TOPIC_MIN_CLUSTER_SIZE = 10
+
+
 class BERTopicPipeline:
     def __init__(
         self,
@@ -137,12 +140,12 @@ class BERTopicPipeline:
             calculate_probabilities=True,
         )
 
-    def fit_model(self, docs: List[str]):
+    def fit_model(self, docs: List[str], *, min_cluster_size: int = DEFAULT_TOPIC_MIN_CLUSTER_SIZE):
         """Fits BERTopic on a list of documents (abstracts)."""
         device = "cuda" if HAS_TORCH_CUDA else "cpu"
         logging.info(f"BERTopic: Fitting model using {device} (RAPIDS accelerated: {HAS_RAPIDS_CUML})")
 
-        self.topic_model = self._build_bertopic(len(docs), min_cluster_size=10)
+        self.topic_model = self._build_bertopic(len(docs), min_cluster_size=min_cluster_size)
         topics, probs = self.topic_model.fit_transform(docs)
         self._last_docs = list(docs)
         self._last_topics = list(topics)

@@ -27,6 +27,7 @@ def test_save_and_load_run_config_excludes_secrets(tmp_path):
         screen_llm=False,
         llm_model="llama3.2:3b",
         llm_topic_naming=False,
+        topic_min_cluster_size=3,
         subcluster_threshold=0,
         subcluster_passes=2,
         include_preprints=False,
@@ -60,6 +61,7 @@ def test_save_and_load_run_config_excludes_secrets(tmp_path):
     assert saved["stages"] == ["nlp", "network"]
     assert saved["screen_embeddings"] is True
     assert saved["embedding_threshold"] == 0.4
+    assert saved["topic_min_cluster_size"] == 3
     assert "created_at" in saved
     assert saved["reproduce_command"] == f"biblio-pipeline --config {cfg_path}"
 
@@ -70,6 +72,7 @@ def test_save_and_load_run_config_excludes_secrets(tmp_path):
     assert loaded["query"] == "brain-computer interface"
     assert loaded["limit"] == 250
     assert loaded["stages"] == "nlp,network"
+    assert loaded["topic_min_cluster_size"] == 3
 
 
 def test_cli_replays_saved_config_and_allows_overrides(tmp_path):
@@ -85,6 +88,8 @@ def test_cli_replays_saved_config_and_allows_overrides(tmp_path):
                 "output": str(out_dir),
                 "mode": "biblio",
                 "stages": ["nlp", "network"],
+                "topic_min_cluster_size": 3,
+                "cocitation_min_weights": "10,2,1,2",
             }
         ),
         encoding="utf-8",
@@ -100,10 +105,12 @@ def test_cli_replays_saved_config_and_allows_overrides(tmp_path):
     _, kwargs = mock_cls.call_args
     assert kwargs["output_dir"] == str(out_dir)
     assert kwargs["config"]["stages"] == ["nlp", "network"]
+    assert kwargs["config"]["topic_min_cluster_size"] == 3
+    assert kwargs["config"]["cocitation_min_weights"] == [1, 2, 10]
     mock_manager.run_with_query.assert_called_once_with(
         "neural decoding", limit=50, start_year=2019, end_year=2024
     )
-    assert (out_dir / "run_config.json").exists()
+    assert json.loads((out_dir / "run_config.json").read_text())["topic_min_cluster_size"] == 3
 
 
 def test_cli_file_overrides_query_from_config(tmp_path):

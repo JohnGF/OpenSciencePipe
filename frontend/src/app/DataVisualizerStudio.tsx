@@ -59,7 +59,8 @@ export default function DataVisualizerStudio({ apiBase, onClose, initialFile, in
   const [folders, setFolders] = useState<string[]>(["data", "outputs/pipeline_results", "outputs/pipeline_results_original_33k"]);
   const [selectedFolder, setSelectedFolder] = useState<string>(initialFolder || "outputs/pipeline_results_original_33k");
   const [availableFiles, setAvailableFiles] = useState<string[]>([]);
-  const [selectedFile, setSelectedFile] = useState<string>(initialFile || "");
+  const isTabularFile = (f?: string) => Boolean(f && (f.endsWith(".csv") || f.endsWith(".parquet")));
+  const [selectedFile, setSelectedFile] = useState<string>(isTabularFile(initialFile) ? initialFile! : "");
   
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -100,14 +101,21 @@ export default function DataVisualizerStudio({ apiBase, onClose, initialFile, in
   useEffect(() => {
     if (!selectedFolder) return;
 
-    fetch(`${apiBase}/api/list-files/${encodeURIComponent(selectedFolder)}`)
+    const encodedFolder = selectedFolder.split("/").map(encodeURIComponent).join("/");
+    fetch(`${apiBase}/api/list-files/${encodedFolder}`)
       .then(res => res.json())
       .then(data => {
         const csvFiles = (data.files || []).filter((f: string) => f.endsWith(".csv") || f.endsWith(".parquet"));
         setAvailableFiles(csvFiles);
 
-        if (csvFiles.length > 0 && (!selectedFile || !csvFiles.includes(selectedFile))) {
-          setSelectedFile(csvFiles[0]);
+        if (csvFiles.length > 0) {
+          if (!selectedFile || !csvFiles.includes(selectedFile)) {
+            setSelectedFile(csvFiles[0]);
+          }
+        } else {
+          setSelectedFile("");
+          setColumns([]);
+          setRows([]);
         }
       })
       .catch(err => {
@@ -117,7 +125,7 @@ export default function DataVisualizerStudio({ apiBase, onClose, initialFile, in
 
   // Load dataset content whenever selected file or folder changes
   useEffect(() => {
-    if (!selectedFile || !selectedFolder) return;
+    if (!selectedFile || !selectedFolder || !isTabularFile(selectedFile)) return;
 
     const loadDataset = async () => {
       setLoading(true);
@@ -269,8 +277,8 @@ export default function DataVisualizerStudio({ apiBase, onClose, initialFile, in
   const activePalette = COLOR_PALETTES[palette];
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
-      <div className="bg-white dark:bg-slate-900 w-full max-w-6xl rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col max-h-[94vh] overflow-hidden">
+    <div className="fixed inset-0 z-50 bg-white dark:bg-slate-900 flex flex-col w-screen h-screen overflow-hidden">
+      <div className="w-full h-full flex flex-col overflow-hidden">
         
         {/* Header Bar */}
         <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4 bg-slate-50/50 dark:bg-slate-900/50">

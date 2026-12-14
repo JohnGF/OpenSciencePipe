@@ -6,6 +6,31 @@ from src.core.meta_analysis import EffectSizeSynthesizer
 from src.core.extraction import VariableExtractor, StudyData
 from src.core.fulltext.parser import PDFParser
 from src.core.viz import Visualization
+from src.orchestrators.meta_orchestrator import MetaAnalysisOrchestrator
+
+
+@pytest.mark.parametrize(
+    ("column", "value", "message"),
+    [
+        ("variance", 0, "positive sampling variance"),
+        ("effect_measure", "log_or", "one effect measure"),
+        ("study_id", "Study A", "distinct, non-empty study IDs"),
+    ],
+)
+def test_reviewed_effects_reject_invalid_rows(tmp_path, column, value, message):
+    studies = pd.DataFrame({
+        "study_id": ["Study A", "Study B"],
+        "effect": [0.2, 0.3],
+        "variance": [0.02, 0.03],
+        "effect_measure": ["smd", "smd"],
+    })
+    studies.loc[1, column] = value
+    source = tmp_path / "effects.csv"
+    studies.to_csv(source, index=False)
+    output = tmp_path / "output"
+    with pytest.raises(ValueError, match=message):
+        MetaAnalysisOrchestrator(str(output)).run_reviewed_effects(str(source))
+    assert not (output / "meta_analysis_results.json").exists()
 
 def test_effect_size_synthesizer_basic():
     synthesizer = EffectSizeSynthesizer()

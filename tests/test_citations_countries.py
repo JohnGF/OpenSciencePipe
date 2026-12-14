@@ -70,6 +70,12 @@ def test_co_citation_and_coupling():
     assert pair["co_citation_count"].values[0] == 2
     assert pair["authors_1"].values[0] in ("Author A", "Author B")
     assert pair["year_1"].values[0] in (2010, 2012)
+
+    sweep = analyzer.summarize_cocitation_thresholds(results, [1, 2, 3])
+    assert sweep["edges"].tolist() == [1, 1, 0]
+    assert sweep["active_nodes"].tolist() == [2, 2, 0]
+    assert sweep["active_components"].tolist() == [1, 1, 0]
+    assert sweep["largest_component_pct_active"].tolist() == [100.0, 100.0, 0.0]
     
     # Test bibliographic coupling
     # src_1 and src_2 both cite dest_A and dest_B -> coupling weight should be 2!

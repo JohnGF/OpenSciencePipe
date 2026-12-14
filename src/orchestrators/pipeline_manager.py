@@ -114,7 +114,7 @@ class PipelineManager:
         # Dispatch based on Mode
         if self.mode == "meta":
             meta_orch = MetaAnalysisOrchestrator(self.output_dir, profiler=self.profiler)
-            meta_orch.run(df_pd)
+            meta_orch.run(df_pd, review_only=self.config.get("meta_review_only", False))
         elif self.mode == "systematic":
             slr_orch = SystematicReviewOrchestrator(self.output_dir, config=self.config, profiler=self.profiler)
             slr_orch.run(df_pd)

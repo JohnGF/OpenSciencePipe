@@ -39,6 +39,7 @@
             "value creation",
             "business models"
         ],
+        "cluster_provenance": "Kraus et al. (2021), Results, Figure 1 (bibliometric map of digital transformation) and accompanying text naming clusters A–C. Stored labels are editorial renderings of the source themes. Keyword lists are curated descriptors informed by the figure and discussion; original term-by-term extraction was not recorded.",
         "clusters": [
             {
                 "cluster_name": "Cluster A: Digital Business Transformation",

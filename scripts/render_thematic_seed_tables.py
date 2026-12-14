@@ -35,10 +35,12 @@ def render(report, directory):
         r"use one-to-one Jaccard matching at threshold $0.10$. Values are means and sample "
         r"standard deviations over seeds 42--46. LDA uses the published topic count.}",
         r"\label{tab:thematic-seed-rerun}",
+        r"\setlength{\tabcolsep}{3pt}",
         r"\begin{tabular}{lrrrrrrr}",
         r"\toprule",
-        r"Benchmark & Abstracts & Published $K$ & BERTopic $K$ & BERTopic TD & Outliers (\%) "
-        r"& BERTopic recovery & LDA recovery \\",
+        r"Benchmark & Abstracts & \shortstack{Published\\ $K$} & \shortstack{BERTopic\\ $K$} "
+        r"& \shortstack{BERTopic\\ TD} & \shortstack{Outliers\\ (\%)} "
+        r"& \shortstack{BERTopic\\ recovery} & \shortstack{LDA\\ recovery} \\",
         r"\midrule",
         *rows,
         r"\bottomrule",
@@ -53,6 +55,16 @@ def render(report, directory):
         for group in repeats
     ]
     flat = [run for group in repeats for run in group]
+    ablation_repeats = list(zip(*(bench["mcl3_runs"] for bench in benchmarks.values()), strict=True))
+    for group, ablation in zip(repeats, ablation_repeats, strict=True):
+        if [run["seed"] for run in group] != [run["seed"] for run in ablation]:
+            raise ValueError("Ablation seeds must match the baseline in every corpus")
+    ablation_flat = [run for group in ablation_repeats for run in group]
+    ablation_rec = [sum(run["recovered_clusters"] for run in group) for group in ablation_repeats]
+    ablation_match_rates = [
+        100 * count / sum(run["topics"] for run in group)
+        for count, group in zip(ablation_rec, ablation_repeats, strict=True)
+    ]
     values = {
         "SeedRecovery": mean_sd(100 * count / published for count in total_rec),
         "LdaRecovery": mean_sd(100 * count / published for count in total_lda),
@@ -66,9 +78,15 @@ def render(report, directory):
         "LdaOverlapRecovery": f"{100 * sum(run['lda_published_k']['overlap_coefficient_recovered'] for run in flat) / (published * len(repeats)):.1f}",
         "SeedCoherence": f"{mean(run['npmi'] for run in flat):.3f}",
         "LdaCoherence": f"{mean(run['lda_published_k']['npmi'] for run in flat):.3f}",
-        "AblationRecovery": f"{100 * sum(bench['mcl3_seed_42']['recovered_clusters'] for bench in benchmarks.values()) / published:.1f}",
-        "AblationOutliers": f"{mean(bench['mcl3_seed_42']['outlier_pct'] for bench in benchmarks.values()):.1f}",
-        "AblationDiversity": f"{mean(bench['mcl3_seed_42']['td'] for bench in benchmarks.values()):.3f}",
+        "AblationRecovery": mean_sd(100 * count / published for count in ablation_rec),
+        "AblationOverlapRecovery": f"{100 * sum(run['overlap_coefficient_recovered'] for run in ablation_flat) / (published * len(repeats)):.1f}",
+        "AblationTopicCount": f"{mean(sum(run['topics'] for run in group) for group in ablation_repeats):.1f}",
+        "SeedTopicCount": f"{mean(total_topics):.1f}",
+        "AblationOutliers": f"{mean(run['outlier_pct'] for run in ablation_flat):.1f}",
+        "SeedOutliers": f"{mean(run['outlier_pct'] for run in flat):.1f}",
+        "AblationDiversity": f"{mean(run['td'] for run in ablation_flat):.3f}",
+        "AblationCoherence": f"{mean(run['npmi'] for run in ablation_flat):.3f}",
+        "AblationMatchedTopicPct": f"{mean(ablation_match_rates):.1f}",
     }
     subsets = [run["lda_non_outliers"] for run in flat]
     if all(subsets):
@@ -82,11 +100,13 @@ def render(report, directory):
         r"\begin{table*}[t]",
         r"\centering\small",
         r"\caption{Sensitivity of Hungarian recovery counts across similarity measures and minimum cluster sizes. "
-        r"The overlap coefficient and Jaccard both use threshold $0.10$. Five-seed columns report means.}",
+        r"The overlap coefficient and Jaccard both use threshold $0.10$. Counts are averaged over seeds 42--46.}",
         r"\label{tab:thematic-seed-sensitivity}",
         r"\begin{tabular}{lrrrrr}",
         r"\toprule",
-        r"Benchmark & Published $K$ & BERTopic Jaccard & BERTopic overlap & LDA overlap & BERTopic $m_{\mathrm{cl}}=3$ (seed 42) \\",
+        r"Benchmark & \shortstack{Published\\ $K$} & \shortstack{BERTopic\\ Jaccard} "
+        r"& \shortstack{BERTopic\\ overlap} & \shortstack{LDA\\ overlap} "
+        r"& \shortstack{BERTopic $m_{\mathrm{cl}}=3$\\ Jaccard} \\",
         r"\midrule",
     ]
     for name, result in benchmarks.items():
@@ -96,7 +116,7 @@ def render(report, directory):
             f"{mean(run['recovered_clusters'] for run in runs):.1f}",
             f"{mean(run['overlap_coefficient_recovered'] for run in runs):.1f}",
             f"{mean(run['lda_published_k']['overlap_coefficient_recovered'] for run in runs):.1f}",
-            str(result["mcl3_seed_42"]["recovered_clusters"]),
+            f"{mean(run['recovered_clusters'] for run in result['mcl3_runs']):.1f}",
         ]
         sensitivity.append(" & ".join(values_for_row) + r" \\")
     sensitivity.extend([r"\bottomrule", r"\end{tabular}", r"\end{table*}"])

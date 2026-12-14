@@ -1,0 +1,38 @@
+\begin{table*}[t]
+\centering
+\small
+\caption{Head-to-Head Clustering Benchmark on Synthetic Zipfian Co-Occurrence Graphs: VOSviewer CWTS Java Engine vs.\ OpenSciencePipe (CPU \& GPU cuGraph)}
+\label{tab:vosviewer_h2h}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{rlrrrrrr}
+\toprule
+Papers & Task & Nodes & Edges & Backend & Time (s) & Modularity & ARI / NMI vs.\ VOSviewer \\
+\midrule
+10,000 & Co-Word & 1,748 & 14,497 & VOSviewer (CWTS Java) & 0.699 & 0.1685 & -- \\
+10,000 & Co-Word & 1,748 & 14,497 & OpenSciencePipe (CPU NetworkX) & 0.160 & 0.0155 & 0.030 / 0.105 \\
+10,000 & Co-Word & 1,748 & 14,497 & OpenSciencePipe (GPU cuGraph) & 1.013 & 0.0168 & 0.025 / 0.119 \\
+10,000 & Author Co-Cit. & 6,656 & 89,593 & VOSviewer (CWTS Java) & 0.934 & 0.1612 & -- \\
+10,000 & Author Co-Cit. & 6,656 & 89,593 & OpenSciencePipe (CPU NetworkX) & 1.305 & 0.0399 & 0.021 / 0.049 \\
+10,000 & Author Co-Cit. & 6,656 & 89,593 & OpenSciencePipe (GPU cuGraph) & 0.450 & 0.0391 & 0.009 / 0.068 \\
+50,000 & Co-Word & 3,455 & 41,884 & VOSviewer (CWTS Java) & 0.707 & 0.1846 & -- \\
+50,000 & Co-Word & 3,455 & 41,884 & OpenSciencePipe (CPU NetworkX) & 0.444 & 0.0063 & 0.085 / 0.027 \\
+50,000 & Co-Word & 3,455 & 41,884 & OpenSciencePipe (GPU cuGraph) & 0.412 & 0.0059 & 0.070 / 0.026 \\
+50,000 & Author Co-Cit. & 14,301 & 304,907 & VOSviewer (CWTS Java) & 1.434 & 0.1537 & -- \\
+50,000 & Author Co-Cit. & 14,301 & 304,907 & OpenSciencePipe (CPU NetworkX) & 4.158 & 0.0173 & 0.028 / 0.015 \\
+50,000 & Author Co-Cit. & 14,301 & 304,907 & OpenSciencePipe (GPU cuGraph) & 0.644 & 0.0171 & 0.026 / 0.020 \\
+100,000 & Co-Word & 4,275 & 64,849 & VOSviewer (CWTS Java) & 0.692 & 0.1808 & -- \\
+100,000 & Co-Word & 4,275 & 64,849 & OpenSciencePipe (CPU NetworkX) & 0.596 & 0.0038 & 0.041 / 0.020 \\
+100,000 & Co-Word & 4,275 & 64,849 & OpenSciencePipe (GPU cuGraph) & 0.496 & 0.0037 & 0.059 / 0.025 \\
+100,000 & Author Co-Cit. & 17,518 & 505,993 & VOSviewer (CWTS Java) & 1.992 & 0.1464 & -- \\
+100,000 & Author Co-Cit. & 17,518 & 505,993 & OpenSciencePipe (CPU NetworkX) & 7.988 & 0.0116 & 0.021 / 0.009 \\
+100,000 & Author Co-Cit. & 17,518 & 505,993 & OpenSciencePipe (GPU cuGraph) & 0.671 & 0.0109 & 0.017 / 0.014 \\
+250,000 & Co-Word & 4,866 & 112,379 & VOSviewer (CWTS Java) & 1.142 & 0.1746 & -- \\
+250,000 & Co-Word & 4,866 & 112,379 & OpenSciencePipe (CPU NetworkX) & 1.407 & 0.0020 & 0.018 / 0.008 \\
+250,000 & Co-Word & 4,866 & 112,379 & OpenSciencePipe (GPU cuGraph) & 0.515 & 0.0017 & 0.022 / 0.013 \\
+250,000 & Author Co-Cit. & 19,701 & 959,576 & VOSviewer (CWTS Java) & 2.365 & 0.1356 & -- \\
+250,000 & Author Co-Cit. & 19,701 & 959,576 & OpenSciencePipe (CPU NetworkX) & 12.908 & 0.0062 & 0.001 / 0.005 \\
+250,000 & Author Co-Cit. & 19,701 & 959,576 & OpenSciencePipe (GPU cuGraph) & 0.853 & 0.0061 & 0.005 / 0.005 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}

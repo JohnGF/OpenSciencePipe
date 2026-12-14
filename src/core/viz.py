@@ -2210,6 +2210,116 @@ class Visualization:
         from src.core.aggregated_coupling import plot_aggregated_coupling_network
         return plot_aggregated_coupling_network(agg_result, save_path=save_path, top_n=top_n, title=title)
 
+    def plot_clustered_pie_network(
+        self,
+        nodes_df: pd.DataFrame,
+        edges_df: pd.DataFrame,
+        node_col: str = "Id",
+        cluster_col: str = "Cluster",
+        composition_col: str = "Country",
+        top_clusters: int = 8,
+        top_categories: int = 6,
+        save_path: str = None,
+        title: str = "Cluster Composition Network",
+    ):
+        """Plot a cluster-level network where each cluster node is a category pie chart."""
+        import networkx as nx
+
+        if nodes_df is None or nodes_df.empty:
+            return None
+        if cluster_col not in nodes_df.columns or composition_col not in nodes_df.columns:
+            raise ValueError(f"nodes_df must contain '{cluster_col}' and '{composition_col}'.")
+
+        id_col = node_col if node_col in nodes_df.columns else nodes_df.columns[0]
+        cluster_counts = nodes_df[cluster_col].value_counts().head(top_clusters)
+        kept_clusters = list(cluster_counts.index)
+        sub_nodes = nodes_df[nodes_df[cluster_col].isin(kept_clusters)].copy()
+        if sub_nodes.empty:
+            return None
+
+        # Determine top global categories across kept clusters
+        cat_series = sub_nodes[composition_col].fillna("Unknown").astype(str)
+        top_cats = list(cat_series.value_counts().head(top_categories).index)
+        has_other = bool((~cat_series.isin(top_cats)).any())
+        legend_cats = top_cats + (["Other"] if has_other else [])
+
+        palette = plt.get_cmap("tab10")(np.linspace(0, 1, max(len(legend_cats), 1)))
+        cat_colors = {cat: palette[i % len(palette)] for i, cat in enumerate(legend_cats)}
+
+        # Build cluster-level meta-graph
+        node_to_cluster = dict(zip(sub_nodes[id_col], sub_nodes[cluster_col]))
+        meta_G = nx.Graph()
+        for cid in kept_clusters:
+            meta_G.add_node(cid, size=int(cluster_counts[cid]))
+
+        if edges_df is not None and not edges_df.empty:
+            src_col = "Source" if "Source" in edges_df.columns else edges_df.columns[0]
+            dst_col = "Target" if "Target" in edges_df.columns else edges_df.columns[1]
+            w_col = "Weight" if "Weight" in edges_df.columns else (edges_df.columns[2] if len(edges_df.columns) > 2 else None)
+            for _, row in edges_df.iterrows():
+                c_u = node_to_cluster.get(row[src_col])
+                c_v = node_to_cluster.get(row[dst_col])
+                if c_u is not None and c_v is not None and c_u != c_v:
+                    raw_w = float(row[w_col]) if w_col and pd.notna(row[w_col]) else 1.0
+                    w = raw_w if np.isfinite(raw_w) else 1.0
+                    if meta_G.has_edge(c_u, c_v):
+                        meta_G[c_u][c_v]["weight"] += w
+                    else:
+                        meta_G.add_edge(c_u, c_v, weight=w)
+
+        pos = nx.spring_layout(meta_G, seed=42, k=1.2)
+        fig, ax = plt.subplots(figsize=(10, 8))
+
+        if meta_G.number_of_edges() > 0:
+            max_w = max(d["weight"] for _, _, d in meta_G.edges(data=True)) or 1.0
+            for u, v, d in meta_G.edges(data=True):
+                x0, y0 = pos[u]
+                x1, y1 = pos[v]
+                lw = 0.8 + 4.0 * (d["weight"] / max_w)
+                ax.plot([x0, x1], [y0, y1], color="#94a3b8", alpha=0.55, linewidth=lw, zorder=1)
+
+        max_size = max(cluster_counts.values) or 1
+        for cid in kept_clusters:
+            x, y = pos[cid]
+            c_rows = sub_nodes[sub_nodes[cluster_col] == cid][composition_col].fillna("Unknown").astype(str)
+            mapped = c_rows.where(c_rows.isin(top_cats), "Other")
+            counts = mapped.value_counts()
+            vals = [int(counts.get(cat, 0)) for cat in legend_cats if counts.get(cat, 0) > 0]
+            cols = [cat_colors[cat] for cat in legend_cats if counts.get(cat, 0) > 0]
+            radius = 0.10 + 0.14 * np.sqrt(cluster_counts[cid] / max_size)
+            ax.pie(
+                vals,
+                colors=cols,
+                center=(x, y),
+                radius=radius,
+                wedgeprops={"edgecolor": "white", "linewidth": 1.0},
+                frame=True,
+            )
+            ax.text(
+                x,
+                y - radius - 0.05,
+                f"C{cid} (n={int(cluster_counts[cid])})",
+                ha="center",
+                va="top",
+                fontsize=9,
+                fontweight="bold",
+                color="#1e293b",
+            )
+
+        ax.set_xlim(-1.45, 1.45)
+        ax.set_ylim(-1.45, 1.45)
+        ax.set_aspect("equal")
+        ax.axis("off")
+
+        handles = [plt.Line2D([0], [0], marker="o", color="w", label=cat, markerfacecolor=cat_colors[cat], markersize=9) for cat in legend_cats]
+        ax.legend(handles=handles, title=composition_col, loc="upper left", bbox_to_anchor=(1.01, 1.0), frameon=True)
+        ax.set_title(title, fontsize=13, fontweight="bold", pad=12)
+        plt.tight_layout()
+        if save_path:
+            fig.savefig(save_path, bbox_inches="tight", dpi=200)
+            plt.close(fig)
+        return fig
+
 
 # Backwards-compatible alias: the co-word visualization API refers to this class as Visualizer.
 Visualizer = Visualization

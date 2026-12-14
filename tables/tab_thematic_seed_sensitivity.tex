@@ -1,17 +1,17 @@
 \begin{table*}[t]
 \centering\small
-\caption{Sensitivity of Hungarian recovery counts across similarity measures and minimum cluster sizes. The overlap coefficient and Jaccard both use threshold $0.10$. Five-seed columns report means.}
+\caption{Sensitivity of Hungarian recovery counts across similarity measures and minimum cluster sizes. The overlap coefficient and Jaccard both use threshold $0.10$. Counts are averaged over seeds 42--46.}
 \label{tab:thematic-seed-sensitivity}
 \begin{tabular}{lrrrrr}
 \toprule
-Benchmark & Published $K$ & BERTopic Jaccard & BERTopic overlap & LDA overlap & BERTopic $m_{\mathrm{cl}}=3$ (seed 42) \\
+Benchmark & \shortstack{Published\\ $K$} & \shortstack{BERTopic\\ Jaccard} & \shortstack{BERTopic\\ overlap} & \shortstack{LDA\\ overlap} & \shortstack{BERTopic $m_{\mathrm{cl}}=3$\\ Jaccard} \\
 \midrule
-B07 & 3 & 1.0 & 1.8 & 2.0 & 2 \\
-B12 & 6 & 0.0 & 2.0 & 4.8 & 0 \\
-B04 & 3 & 2.0 & 2.6 & 3.0 & 2 \\
-B08 & 5 & 1.6 & 3.0 & 3.0 & 4 \\
-B16 & 5 & 1.0 & 2.0 & 5.0 & 1 \\
-B17 & 10 & 2.4 & 3.4 & 7.2 & 5 \\
+B07 & 3 & 1.0 & 1.8 & 2.0 & 1.8 \\
+B12 & 6 & 0.0 & 2.0 & 4.8 & 0.0 \\
+B04 & 3 & 2.0 & 2.6 & 3.0 & 2.0 \\
+B08 & 5 & 1.6 & 3.0 & 3.0 & 3.6 \\
+B16 & 5 & 1.0 & 2.0 & 5.0 & 1.0 \\
+B17 & 10 & 2.4 & 3.4 & 7.2 & 4.4 \\
 \bottomrule
 \end{tabular}
 \end{table*}

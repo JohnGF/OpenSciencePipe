@@ -21,6 +21,7 @@ interface Node {
   vx: number;
   vy: number;
   isDragging?: boolean;
+  isPinned?: boolean;
 }
 
 interface Edge {
@@ -50,6 +51,11 @@ export default function NetworkVisualizer({ apiBase, onClose }: NetworkVisualize
   const [edges, setEdges] = useState<Edge[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [networkFolders, setNetworkFolders] = useState<{ folder: string; types: string[] }[]>([]);
+  const [selectedFolder, setSelectedFolder] = useState<string>("");
+  const [graphType, setGraphType] = useState<"coauthorship" | "cocitation">("coauthorship");
+  const [maxEdges, setMaxEdges] = useState<number>(250);
+  const [totalEdges, setTotalEdges] = useState<number>(0);
 
   // Filter States
   const [minCitations, setMinCitations] = useState(0);
@@ -60,9 +66,9 @@ export default function NetworkVisualizer({ apiBase, onClose }: NetworkVisualize
   const [selectedCommunity, setSelectedCommunity] = useState<number | null>(null);
 
   // Physics parameter states
-  const [repulsion, setRepulsion] = useState(400);
+  const [repulsion, setRepulsion] = useState(900);
   const [springStrength, setSpringStrength] = useState(0.04);
-  const [gravity, setGravity] = useState(0.02);
+  const [gravity, setGravity] = useState(0.002);
   const [damping, setDamping] = useState(0.85);
 
   // Interactive UI states
@@ -70,6 +76,15 @@ export default function NetworkVisualizer({ apiBase, onClose }: NetworkVisualize
   const [selectedNode, setSelectedNode] = useState<Node | null>(null);
   const [zoom, setZoom] = useState(1.0);
   const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [layoutMode, setLayoutMode] = useState<"force" | "circular">("force");
+  const [nodeScale, setNodeScale] = useState<number>(0.7);
+  const [showControls, setShowControls] = useState<boolean>(true);
+  const [showInspector, setShowInspector] = useState<boolean>(true);
+  const [anchorOnDrag, setAnchorOnDrag] = useState<boolean>(true);
+  const anchorOnDragRef = useRef<boolean>(true);
+  useEffect(() => {
+    anchorOnDragRef.current = anchorOnDrag;
+  }, [anchorOnDrag]);
   const [savedNotification, setSavedNotification] = useState(false);
 
   // Load saved default visualizer settings from localStorage on initial render
@@ -121,35 +136,58 @@ export default function NetworkVisualizer({ apiBase, onClose }: NetworkVisualize
   const width = 800;
   const height = 600;
 
-  // 1. Fetch and Parse Datasets on Mount
+  // 1a. Fetch available network folders on mount
   useEffect(() => {
+    fetch(`${apiBase}/api/network-folders`)
+      .then((res) => res.json())
+      .then((data) => {
+        const list: { folder: string; types: string[] }[] = data.folders || [];
+        setNetworkFolders(list);
+        if (list.length > 0) {
+          const preferred = list.find((f) => f.types.includes("cocitation")) || list[0];
+          setSelectedFolder(preferred.folder);
+          if (!preferred.types.includes(graphType) && preferred.types.length > 0) {
+            setGraphType(preferred.types[0] as "coauthorship" | "cocitation");
+          }
+        } else {
+          setLoading(false);
+          setError("No network CSVs (network_nodes.csv / network_cocitations.csv) found in outputs/.");
+        }
+      })
+      .catch(() => {
+        setLoading(false);
+        setError("Failed to fetch available network folders from FastAPI.");
+      });
+  }, [apiBase]);
+
+  // 1b. Fetch bounded network graph whenever folder, type, or edge cap changes
+  useEffect(() => {
+    if (!selectedFolder) return;
     async function loadData() {
       try {
         setLoading(true);
         setError(null);
 
-        // Fetch nodes & edges in parallel
-        const [nodesRes, edgesRes] = await Promise.all([
-          fetch(`${apiBase}/results/network_nodes.csv`),
-          fetch(`${apiBase}/results/network_edges.csv`)
-        ]);
-
-        if (!nodesRes.ok || !edgesRes.ok) {
-          throw new Error("Failed to load network results from FastAPI. Run analysis first.");
+        const params = new URLSearchParams({
+          folder: selectedFolder,
+          graph_type: graphType,
+          max_edges: String(maxEdges),
+        });
+        const res = await fetch(`${apiBase}/api/network-graph?${params.toString()}`);
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => ({}));
+          throw new Error(errBody.detail || "Failed to load network graph from FastAPI.");
         }
 
-        const nodesText = await nodesRes.text();
-        const edgesText = await edgesRes.text();
-
-        // Robust CSV Parser
-        const parsedNodes = parseCSVNodes(nodesText);
-        const parsedEdges = parseCSVEdges(edgesText);
+        const data = await res.json();
+        const parsedNodes: Omit<Node, "x" | "y" | "vx" | "vy">[] = data.nodes || [];
+        const parsedEdges: Edge[] = data.edges || [];
+        setTotalEdges(data.total_edges || parsedEdges.length);
 
         if (parsedNodes.length === 0) {
-          throw new Error("Nodes dataset is empty.");
+          throw new Error("Network graph is empty.");
         }
 
-        // Initialize positions in a circle layout
         const initializedNodes = parsedNodes.map((n, i) => {
           const angle = (i / parsedNodes.length) * 2 * Math.PI;
           const radius = 100 + Math.random() * 100;
@@ -162,8 +200,10 @@ export default function NetworkVisualizer({ apiBase, onClose }: NetworkVisualize
           };
         });
 
-        setNodes(initializedNodes);
+        setNodes(layoutMode === "circular" ? applyCircularLayout(initializedNodes) : initializedNodes);
         setEdges(parsedEdges);
+        setSelectedNode(null);
+        setSelectedCommunity(null);
       } catch (err: any) {
         console.error("Data loading error:", err);
         setError(err.message || "Failed to load visualization data");
@@ -172,97 +212,11 @@ export default function NetworkVisualizer({ apiBase, onClose }: NetworkVisualize
       }
     }
     loadData();
-  }, [apiBase]);
+  }, [apiBase, selectedFolder, graphType, maxEdges]);
 
-  // CSV Parsing Utils
-  const parseCSVNodes = (text: string): Omit<Node, "x" | "y" | "vx" | "vy">[] => {
-    const lines = text.split("\n").filter(l => l.trim() !== "");
-    if (lines.length <= 1) return [];
-    
-    return lines.slice(1).map(line => {
-      const columns = [];
-      let current = "";
-      let inQuotes = false;
-      
-      for (let i = 0; i < line.length; i++) {
-        const char = line[i];
-        if (char === '"') {
-          if (inQuotes && line[i + 1] === '"') {
-            current += '"';
-            i++; // skip next quote
-          } else {
-            inQuotes = !inQuotes;
-          }
-        } else if (char === ',' && !inQuotes) {
-          columns.push(current.trim());
-          current = "";
-        } else {
-          current += char;
-        }
-      }
-      columns.push(current.trim());
-
-      // Validate columns count (vertex, partition, pagerank, author_name, ...)
-      if (columns.length < 4) return null;
-
-      const vertex = parseInt(columns[0]);
-      if (isNaN(vertex)) return null;
-
-      const partition = parseInt(columns[1]) || 0;
-      const pagerank = parseFloat(columns[2]) || 0;
-      
-      const author_name = columns[3] ? columns[3].replace(/^["']|["']$/g, "").trim() : "";
-      if (!author_name || author_name.toLowerCase() === "unknown" || author_name.toLowerCase() === "nan" || author_name.toLowerCase() === "none") {
-        return null;
-      }
-
-      const total_citations = parseInt(columns[4]) || 0;
-      const num_publications = parseInt(columns[5]) || 1;
-      const affiliations_str = columns[6] ? columns[6].replace(/^["']|["']$/g, "").trim() : "";
-
-      return {
-        id: vertex,
-        name: author_name,
-        citations: total_citations,
-        publications: num_publications,
-        pagerank: pagerank,
-        community: partition,
-        affiliations: affiliations_str
-      };
-    }).filter((n): n is Omit<Node, "x" | "y" | "vx" | "vy"> => n !== null);
-  };
-
-  const parseCSVEdges = (text: string): Edge[] => {
-    const lines = text.split("\n").filter(l => l.trim() !== "");
-    if (lines.length <= 1) return [];
-
-    return lines.slice(1).map(line => {
-      const parts = line.split(",");
-      if (parts.length < 5) return null;
-
-      const sourceName = parts[0] ? parts[0].replace(/^["']|["']$/g, "").trim() : "";
-      const destName = parts[1] ? parts[1].replace(/^["']|["']$/g, "").trim() : "";
-      const weight = parseFloat(parts[2]);
-      const sourceId = parseInt(parts[3]);
-      const destId = parseInt(parts[4]);
-
-      if (!sourceName || !destName || isNaN(weight) || isNaN(sourceId) || isNaN(destId)) {
-        return null;
-      }
-
-      return {
-        sourceName,
-        destName,
-        weight,
-        sourceId,
-        destId
-      };
-    }).filter((e): e is Edge => e !== null);
-  };
-
-  // 2. Physics Simulation Loop
+  // 2. Physics Simulation Loop (active only in Force mode)
   useEffect(() => {
-    if (loading || error || nodes.length === 0) return;
+    if (loading || error || nodes.length === 0 || layoutMode !== "force") return;
 
     const runSimulation = () => {
       setNodes(prevNodes => {
@@ -282,16 +236,16 @@ export default function NetworkVisualizer({ apiBase, onClose }: NetworkVisualize
             const distSq = dx * dx + dy * dy + 1;
             const dist = Math.sqrt(distSq);
 
-            if (dist < 400) {
+            if (dist < 1200) {
               const force = repulsion / distSq;
               const fx = (dx / dist) * force;
               const fy = (dy / dist) * force;
 
-              if (!u.isDragging) {
+              if (!u.isDragging && !u.isPinned) {
                 u.vx -= fx;
                 u.vy -= fy;
               }
-              if (!v.isDragging) {
+              if (!v.isDragging && !v.isPinned) {
                 v.vx += fx;
                 v.vy += fy;
               }
@@ -314,11 +268,11 @@ export default function NetworkVisualizer({ apiBase, onClose }: NetworkVisualize
             const fx = (dx / dist) * force;
             const fy = (dy / dist) * force;
 
-            if (!u.isDragging) {
+            if (!u.isDragging && !u.isPinned) {
               u.vx += fx;
               u.vy += fy;
             }
-            if (!v.isDragging) {
+            if (!v.isDragging && !v.isPinned) {
               v.vx -= fx;
               v.vy -= fy;
             }
@@ -327,7 +281,7 @@ export default function NetworkVisualizer({ apiBase, onClose }: NetworkVisualize
 
         // 3. Central Gravity & Update Positions
         const updated = prevNodes.map(node => {
-          if (node.isDragging) return node;
+          if (node.isDragging || node.isPinned) return node;
 
           // Pull to center
           const dx = width / 2 - node.x;
@@ -368,7 +322,7 @@ export default function NetworkVisualizer({ apiBase, onClose }: NetworkVisualize
     return () => {
       if (requestRef.current) cancelAnimationFrame(requestRef.current);
     };
-  }, [loading, error, repulsion, springStrength, gravity, damping, edges]);
+  }, [loading, error, repulsion, springStrength, gravity, damping, edges, layoutMode]);
 
   // 3. Dynamic Filter Calculations
   const filteredNodes = useMemo(() => {
@@ -487,30 +441,66 @@ export default function NetworkVisualizer({ apiBase, onClose }: NetworkVisualize
     dragNodeRef.current.y = Math.max(20, Math.min(height - 20, svgY));
     dragNodeRef.current.vx = 0;
     dragNodeRef.current.vy = 0;
+    setTick(t => t + 1);
   };
 
   const handleMouseUp = () => {
     if (dragNodeRef.current) {
       dragNodeRef.current.isDragging = false;
+      if (anchorOnDragRef.current) {
+        dragNodeRef.current.isPinned = true;
+      }
       dragNodeRef.current = null;
+      setTick(t => t + 1);
     }
     document.removeEventListener("mousemove", handleMouseMove);
     document.removeEventListener("mouseup", handleMouseUp);
   };
 
   // Node Size Calculator
+  // Arrange nodes into community-grouped circular layout when switching to Circular mode
+  const applyCircularLayout = (inputNodes: Node[]): Node[] => {
+    if (inputNodes.length === 0) return inputNodes;
+    const sorted = [...inputNodes].sort((a, b) => a.community - b.community || b.citations - a.citations);
+    const idToAngle = new Map<number, number>();
+    sorted.forEach((n, idx) => {
+      idToAngle.set(n.id, (idx / sorted.length) * 2 * Math.PI - Math.PI / 2);
+    });
+    const rx = width * 0.42;
+    const ry = height * 0.42;
+    return inputNodes.map((n) => {
+      const ang = idToAngle.get(n.id) ?? 0;
+      return {
+        ...n,
+        x: width / 2 + Math.cos(ang) * rx,
+        y: height / 2 + Math.sin(ang) * ry,
+        vx: 0,
+        vy: 0,
+        isPinned: false,
+      };
+    });
+  };
+
+  useEffect(() => {
+    if (layoutMode === "circular" && nodes.length > 0) {
+      setNodes((prev) => applyCircularLayout(prev));
+    }
+  }, [layoutMode]);
+
   const getNodeRadius = (node: Node) => {
-    const baseSize = 8;
+    const baseSize = 4;
+    let raw = baseSize;
     if (nodeSizing === "citations") {
       const ratio = Math.log(node.citations + 1) / Math.log(maxStats.maxCitations + 1);
-      return baseSize + ratio * 20;
+      raw = baseSize + ratio * 12;
     } else if (nodeSizing === "pagerank") {
       const ratio = node.pagerank / maxStats.maxPagerank;
-      return baseSize + ratio * 25;
+      raw = baseSize + ratio * 14;
     } else {
       const ratio = node.publications / maxStats.maxPublications;
-      return baseSize + ratio * 15;
+      raw = baseSize + ratio * 10;
     }
+    return Math.max(2.5, raw * nodeScale);
   };
 
   const handleResetLayout = () => {
@@ -530,29 +520,120 @@ export default function NetworkVisualizer({ apiBase, onClose }: NetworkVisualize
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-950/98 backdrop-blur-md z-50 flex flex-col text-slate-100 animate-in fade-in duration-200">
+    <div className="fixed inset-0 bg-slate-950 z-50 flex flex-col text-slate-100">
       {/* Header bar */}
-      <header className="px-6 py-4 bg-slate-900/50 border-b border-slate-800 flex justify-between items-center shadow-lg">
+      <header className="px-6 py-3 bg-slate-900 border-b border-slate-800 flex flex-wrap justify-between items-center gap-3 shadow-lg">
         <div className="flex items-center gap-3">
           <div className="p-2 bg-blue-500/10 rounded-xl border border-blue-500/20 text-blue-400">
             <Network className="w-6 h-6" />
           </div>
           <div>
-            <h1 className="text-xl font-bold tracking-tight">Co-authorship Network Sandbox</h1>
-            <p className="text-xs text-slate-400">Interactive RAPIDS cuGraph Partitioning & Layout Tuner</p>
+            <h1 className="text-xl font-bold tracking-tight">
+              {graphType === "cocitation" ? "Co-Citation Network Sandbox" : "Co-Authorship Network Sandbox"}
+            </h1>
+            <p className="text-xs text-slate-400">
+              Showing top {edges.length} of {totalEdges.toLocaleString()} weighted edges
+            </p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={selectedFolder}
+            onChange={(e) => {
+              const nextFolder = e.target.value;
+              setSelectedFolder(nextFolder);
+              const meta = networkFolders.find((f) => f.folder === nextFolder);
+              if (meta && !meta.types.includes(graphType) && meta.types.length > 0) {
+                setGraphType(meta.types[0] as "coauthorship" | "cocitation");
+              }
+            }}
+            className="px-3 py-2 bg-slate-800 text-slate-200 rounded-xl border border-slate-700 text-xs font-semibold outline-none max-w-[240px]"
+          >
+            {networkFolders.map((f) => (
+              <option key={f.folder} value={f.folder}>{f.folder}</option>
+            ))}
+          </select>
+          <select
+            value={graphType}
+            onChange={(e) => setGraphType(e.target.value as "coauthorship" | "cocitation")}
+            className="px-3 py-2 bg-slate-800 text-slate-200 rounded-xl border border-slate-700 text-xs font-semibold outline-none"
+          >
+            {(networkFolders.find((f) => f.folder === selectedFolder)?.types || ["coauthorship", "cocitation"]).map((t) => (
+              <option key={t} value={t}>{t === "cocitation" ? "Co-Citation" : "Co-Authorship"}</option>
+            ))}
+          </select>
+          <select
+            value={maxEdges}
+            onChange={(e) => setMaxEdges(Number(e.target.value))}
+            className="px-3 py-2 bg-slate-800 text-slate-200 rounded-xl border border-slate-700 text-xs font-semibold outline-none"
+            title="Max edges to render"
+          >
+            <option value={150}>Top 150 edges</option>
+            <option value={250}>Top 250 edges</option>
+            <option value={500}>Top 500 edges</option>
+          </select>
+          <div className="flex bg-slate-800 rounded-xl p-1 border border-slate-700/50 text-xs font-semibold">
+            <button
+              onClick={() => setLayoutMode("force")}
+              className={`px-2.5 py-1 rounded-lg transition-all ${layoutMode === "force" ? "bg-blue-600 text-white" : "text-slate-400 hover:text-white"}`}
+            >
+              Force
+            </button>
+            <button
+              onClick={() => setLayoutMode("circular")}
+              className={`px-2.5 py-1 rounded-lg transition-all ${layoutMode === "circular" ? "bg-blue-600 text-white" : "text-slate-400 hover:text-white"}`}
+            >
+              Circle
+            </button>
+          </div>
+          <button
+            onClick={() => setAnchorOnDrag((a) => !a)}
+            className={`px-2.5 py-2 rounded-xl border text-xs font-semibold transition-all ${anchorOnDrag ? "bg-amber-500/20 border-amber-500/50 text-amber-300" : "bg-slate-800 border-slate-700/50 text-slate-400"}`}
+            title="Pin dragged nodes in place"
+          >
+            {anchorOnDrag ? "Anchor: ON" : "Anchor: OFF"}
+          </button>
+          <button
+            onClick={() => {
+              setNodes((prev) => prev.map((n) => ({ ...n, isPinned: false })));
+              setTick((t) => t + 1);
+            }}
+            className="px-2.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl transition-all border border-slate-700/50 text-xs font-semibold"
+            title="Release all anchored nodes"
+          >
+            Unpin All
+          </button>
           <button 
-            onClick={handleResetLayout} 
+            onClick={() => {
+              if (layoutMode === "circular") {
+                setNodes((prev) => applyCircularLayout(prev));
+              } else {
+                setNodes((prev) => prev.map((n) => ({ ...n, isPinned: false })));
+                handleResetLayout();
+              }
+            }} 
             className="p-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl transition-all border border-slate-700/50 flex items-center gap-2 text-xs font-semibold"
             title="Reset node physics arrangement"
           >
             <RefreshCw className="w-4 h-4" /> Reset Layout
           </button>
+          <button
+            onClick={() => setShowControls((s) => !s)}
+            className={`px-2.5 py-2 rounded-xl border text-xs font-semibold transition-all ${showControls ? "bg-blue-600/20 border-blue-500/50 text-blue-300" : "bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700"}`}
+            title="Toggle Control Knobs"
+          >
+            {showControls ? "Hide Controls" : "Show Controls"}
+          </button>
+          <button
+            onClick={() => setShowInspector((s) => !s)}
+            className={`px-2.5 py-2 rounded-xl border text-xs font-semibold transition-all ${showInspector ? "bg-blue-600/20 border-blue-500/50 text-blue-300" : "bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700"}`}
+            title="Toggle Node Inspector"
+          >
+            {showInspector ? "Hide Inspector" : "Show Inspector"}
+          </button>
           <button 
             onClick={onClose} 
-            className="p-2.5 bg-red-950/20 hover:bg-red-900/40 text-red-400 border border-red-900/30 rounded-xl transition-all shadow-sm"
+            className="p-2.5 bg-red-950 hover:bg-red-900 text-red-300 border border-red-800 rounded-xl transition-all shadow-sm"
           >
             <X className="w-5 h-5" />
           </button>
@@ -560,9 +641,10 @@ export default function NetworkVisualizer({ apiBase, onClose }: NetworkVisualize
       </header>
 
       {/* Main Content Layout */}
-      <div className="flex-1 grid grid-cols-1 lg:grid-cols-4 overflow-hidden">
+      <div className="flex-1 flex overflow-hidden">
         {/* Left Side: Parameters tuning drawer */}
-        <aside className="bg-slate-900/40 border-r border-slate-900 p-6 overflow-y-auto space-y-6 select-none custom-scrollbar">
+        {showControls && (
+        <aside className="w-72 shrink-0 bg-slate-900 border-r border-slate-800 p-5 overflow-y-auto space-y-6 select-none custom-scrollbar">
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-2 text-slate-400 uppercase tracking-wider text-xs font-bold">
               <Sliders className="w-4 h-4 text-blue-500" /> Control Knobs
@@ -670,7 +752,7 @@ export default function NetworkVisualizer({ apiBase, onClose }: NetworkVisualize
               <input
                 type="range"
                 min="100"
-                max="1000"
+                max="3000"
                 step="50"
                 value={repulsion}
                 onChange={(e) => setRepulsion(parseInt(e.target.value))}
@@ -701,11 +783,27 @@ export default function NetworkVisualizer({ apiBase, onClose }: NetworkVisualize
               </div>
               <input
                 type="range"
-                min="0.005"
-                max="0.08"
-                step="0.005"
+                min="0"
+                max="0.03"
+                step="0.001"
                 value={gravity}
                 onChange={(e) => setGravity(parseFloat(e.target.value))}
+                className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-blue-500"
+              />
+            </div>
+
+            <div>
+              <div className="flex justify-between text-xs mb-1 font-semibold">
+                <span className="text-slate-400">Dot Size Scale</span>
+                <span className="text-blue-400">{nodeScale.toFixed(2)}x</span>
+              </div>
+              <input
+                type="range"
+                min="0.25"
+                max="1.5"
+                step="0.05"
+                value={nodeScale}
+                onChange={(e) => setNodeScale(parseFloat(e.target.value))}
                 className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-blue-500"
               />
             </div>
@@ -745,26 +843,38 @@ export default function NetworkVisualizer({ apiBase, onClose }: NetworkVisualize
             </div>
           </div>
         </aside>
+        )}
 
         {/* Center: Graph Viewer */}
-        <main className="lg:col-span-2 relative border-r border-slate-900 flex flex-col bg-slate-950/60">
+        <main className="flex-1 min-w-0 relative flex flex-col bg-slate-950">
           {/* Zoom controls, Search input overlay */}
           <div className="absolute top-4 left-4 right-4 z-10 flex gap-2 justify-between items-center select-none pointer-events-none">
-            <div className="flex gap-1.5 bg-slate-900/90 border border-slate-800 rounded-xl p-1.5 pointer-events-auto backdrop-blur shadow-xl">
+            <div className="flex gap-1.5 bg-slate-900/90 border border-slate-800 rounded-xl p-1.5 pointer-events-auto backdrop-blur shadow-xl items-center">
               <button 
-                onClick={() => setZoom(z => Math.min(3.0, z + 0.1))} 
+                onClick={() => setZoom(z => {
+                  const next = Math.min(4.0, +(z * 1.2).toFixed(3));
+                  const factor = next / z;
+                  setPan(p => ({ x: width / 2 - (width / 2 - p.x) * factor, y: height / 2 - (height / 2 - p.y) * factor }));
+                  return next;
+                })} 
                 className="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-white rounded-lg transition-colors"
                 title="Zoom In"
               >
                 <ZoomIn className="w-4 h-4" />
               </button>
               <button 
-                onClick={() => setZoom(z => Math.max(0.4, z - 0.1))} 
+                onClick={() => setZoom(z => {
+                  const next = Math.max(0.1, +(z / 1.2).toFixed(3));
+                  const factor = next / z;
+                  setPan(p => ({ x: width / 2 - (width / 2 - p.x) * factor, y: height / 2 - (height / 2 - p.y) * factor }));
+                  return next;
+                })} 
                 className="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-white rounded-lg transition-colors"
                 title="Zoom Out"
               >
                 <ZoomOut className="w-4 h-4" />
               </button>
+              <span className="px-1.5 text-[10px] font-mono text-slate-400">{Math.round(zoom * 100)}%</span>
               <button 
                 onClick={() => { setZoom(1.0); setPan({ x: 0, y: 0 }); }} 
                 className="px-2 text-[10px] hover:bg-slate-800 text-slate-400 hover:text-white rounded-lg transition-colors font-bold uppercase"
@@ -813,6 +923,16 @@ export default function NetworkVisualizer({ apiBase, onClose }: NetworkVisualize
                 viewBox={`0 0 ${width} ${height}`}
                 className="w-full h-full select-none"
                 style={{ background: "radial-gradient(circle at center, #0b1329 0%, #030712 100%)" }}
+                onWheel={(e) => {
+                  e.preventDefault();
+                  const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+                  setZoom(z => {
+                    const next = Math.max(0.1, Math.min(4.0, +(z * factor).toFixed(3)));
+                    const ratio = next / z;
+                    setPan(p => ({ x: width / 2 - (width / 2 - p.x) * ratio, y: height / 2 - (height / 2 - p.y) * ratio }));
+                    return next;
+                  });
+                }}
                 onMouseMove={(e) => {
                   if (e.buttons === 4 || (e.buttons === 1 && e.shiftKey)) { // Middle mouse or Shift + Left click to pan
                     setPan(p => ({ x: p.x + e.movementX, y: p.y + e.movementY }));
@@ -877,9 +997,10 @@ export default function NetworkVisualizer({ apiBase, onClose }: NetworkVisualize
                           <circle
                             r={radius + 4}
                             fill="none"
-                            stroke={isSearched ? "#ffffff" : color}
-                            strokeWidth={isSearched ? 2.5 : 1.5}
-                            strokeOpacity={isHighlighted || isSearched ? 1.0 : (isDimmed ? 0.05 : 0.4)}
+                            stroke={node.isPinned ? "#f59e0b" : (isSearched ? "#ffffff" : color)}
+                            strokeWidth={node.isPinned || isSearched ? 2.5 : 1.5}
+                            strokeDasharray={node.isPinned ? "3 2" : undefined}
+                            strokeOpacity={node.isPinned ? 0.95 : (isHighlighted || isSearched ? 1.0 : (isDimmed ? 0.05 : 0.4))}
                             className="group-hover:scale-125 transition-transform duration-200 ease-out"
                           />
                           
@@ -892,7 +1013,7 @@ export default function NetworkVisualizer({ apiBase, onClose }: NetworkVisualize
                           />
 
                           {/* Highly readable text labels */}
-                          {(radius > 11 || isHighlighted || isSearched) && (
+                          {(radius > 8 || isHighlighted || isSearched) && (
                             <text
                               y={radius + 14}
                               textAnchor="middle"
@@ -914,7 +1035,8 @@ export default function NetworkVisualizer({ apiBase, onClose }: NetworkVisualize
         </main>
 
         {/* Right Side: Selected node metadata / full information */}
-        <aside className="bg-slate-900/40 border-l border-slate-900 p-6 flex flex-col justify-between overflow-y-auto custom-scrollbar select-none">
+        {showInspector && (
+        <aside className="w-72 shrink-0 bg-slate-900 border-l border-slate-800 p-5 flex flex-col justify-between overflow-y-auto custom-scrollbar select-none">
           {/* Main inspector block */}
           <div className="space-y-6">
             <div className="flex items-center gap-2 text-slate-400 uppercase tracking-wider text-xs font-bold mb-2">
@@ -939,10 +1061,26 @@ export default function NetworkVisualizer({ apiBase, onClose }: NetworkVisualize
                         </div>
                         <div>
                           <h4 className="font-bold text-slate-100 text-sm leading-tight">{node.name}</h4>
-                          <span className="inline-block mt-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-800 text-slate-300 border border-slate-700/50">
-                            Community Group {node.community}
-                          </span>
                         </div>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-800 text-slate-300 border border-slate-700/50">
+                          Community Group {node.community}
+                        </span>
+                        <button
+                          onClick={() => {
+                            setNodes((prev) =>
+                              prev.map((n) => (n.id === node.id ? { ...n, isPinned: !n.isPinned } : n))
+                            );
+                            if (selectedNode?.id === node.id) {
+                              setSelectedNode({ ...selectedNode, isPinned: !selectedNode.isPinned });
+                            }
+                          }}
+                          className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-colors ${node.isPinned ? "bg-amber-500/20 border-amber-500/50 text-amber-300 hover:bg-amber-500/30" : "bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700"}`}
+                        >
+                          {node.isPinned ? "Release Pin" : "Anchor Node"}
+                        </button>
                       </div>
 
                       {/* Stat grid */}
@@ -1032,6 +1170,7 @@ export default function NetworkVisualizer({ apiBase, onClose }: NetworkVisualize
             </ul>
           </div>
         </aside>
+        )}
       </div>
     </div>
   );

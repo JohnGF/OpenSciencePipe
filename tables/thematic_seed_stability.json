@@ -198,12 +198,73 @@
           }
         }
       ],
-      "mcl3_seed_42": {
-        "topics": 23,
-        "td": 0.7652,
-        "recovered_clusters": 2,
-        "overlap_coefficient_recovered": 3,
-        "outlier_pct": 20.5
+      "mcl3_runs": [
+        {
+          "seed": 42,
+          "topics": 23,
+          "td": 0.7652,
+          "recovered_clusters": 2,
+          "overlap_coefficient_recovered": 3,
+          "outlier_pct": 20.5,
+          "npmi": 0.12950826569531504
+        },
+        {
+          "seed": 43,
+          "topics": 20,
+          "td": 0.825,
+          "recovered_clusters": 2,
+          "overlap_coefficient_recovered": 3,
+          "outlier_pct": 21.9,
+          "npmi": 0.1569088256180004
+        },
+        {
+          "seed": 44,
+          "topics": 20,
+          "td": 0.765,
+          "recovered_clusters": 1,
+          "overlap_coefficient_recovered": 3,
+          "outlier_pct": 27.7,
+          "npmi": 0.15310478031364816
+        },
+        {
+          "seed": 45,
+          "topics": 19,
+          "td": 0.7947,
+          "recovered_clusters": 2,
+          "overlap_coefficient_recovered": 3,
+          "outlier_pct": 25.9,
+          "npmi": 0.16348111387326011
+        },
+        {
+          "seed": 46,
+          "topics": 20,
+          "td": 0.76,
+          "recovered_clusters": 2,
+          "overlap_coefficient_recovered": 3,
+          "outlier_pct": 29.0,
+          "npmi": 0.14038415204332041
+        }
+      ],
+      "mcl3_sample": {
+        "seed": 42,
+        "topic_size": 4,
+        "terms": [
+          "government",
+          "public",
+          "public sector",
+          "sector",
+          "governments",
+          "knowledge management",
+          "services",
+          "policy",
+          "digital services",
+          "transformation"
+        ],
+        "abstract_indices": [
+          1,
+          54,
+          159
+        ]
       }
     },
     "B12": {
@@ -373,12 +434,73 @@
           }
         }
       ],
-      "mcl3_seed_42": {
-        "topics": 3,
-        "td": 0.8667,
-        "recovered_clusters": 0,
-        "overlap_coefficient_recovered": 3,
-        "outlier_pct": 0.0
+      "mcl3_runs": [
+        {
+          "seed": 42,
+          "topics": 3,
+          "td": 0.8667,
+          "recovered_clusters": 0,
+          "overlap_coefficient_recovered": 3,
+          "outlier_pct": 0.0,
+          "npmi": 0.2528222933823401
+        },
+        {
+          "seed": 43,
+          "topics": 3,
+          "td": 0.8667,
+          "recovered_clusters": 0,
+          "overlap_coefficient_recovered": 3,
+          "outlier_pct": 0.0,
+          "npmi": 0.2528222933823401
+        },
+        {
+          "seed": 44,
+          "topics": 3,
+          "td": 0.8667,
+          "recovered_clusters": 0,
+          "overlap_coefficient_recovered": 3,
+          "outlier_pct": 0.0,
+          "npmi": 0.2528222933823401
+        },
+        {
+          "seed": 45,
+          "topics": 2,
+          "td": 0.9,
+          "recovered_clusters": 0,
+          "overlap_coefficient_recovered": 2,
+          "outlier_pct": 0.0,
+          "npmi": 0.12881608355370608
+        },
+        {
+          "seed": 46,
+          "topics": 3,
+          "td": 0.8667,
+          "recovered_clusters": 0,
+          "overlap_coefficient_recovered": 3,
+          "outlier_pct": 0.0,
+          "npmi": 0.2528222933823401
+        }
+      ],
+      "mcl3_sample": {
+        "seed": 42,
+        "topic_size": 7,
+        "terms": [
+          "transformation",
+          "solid",
+          "residues",
+          "soil",
+          "fate",
+          "polymers",
+          "like",
+          "processes",
+          "understanding",
+          "application"
+        ],
+        "abstract_indices": [
+          29,
+          30,
+          52
+        ]
       }
     },
     "B04": {
@@ -552,12 +674,73 @@
           }
         }
       ],
-      "mcl3_seed_42": {
-        "topics": 12,
-        "td": 0.6917,
-        "recovered_clusters": 2,
-        "overlap_coefficient_recovered": 3,
-        "outlier_pct": 22.5
+      "mcl3_runs": [
+        {
+          "seed": 42,
+          "topics": 12,
+          "td": 0.6917,
+          "recovered_clusters": 2,
+          "overlap_coefficient_recovered": 3,
+          "outlier_pct": 22.5,
+          "npmi": 0.10893298504056621
+        },
+        {
+          "seed": 43,
+          "topics": 11,
+          "td": 0.6909,
+          "recovered_clusters": 2,
+          "overlap_coefficient_recovered": 3,
+          "outlier_pct": 20.2,
+          "npmi": 0.09514592343227578
+        },
+        {
+          "seed": 44,
+          "topics": 15,
+          "td": 0.7067,
+          "recovered_clusters": 2,
+          "overlap_coefficient_recovered": 3,
+          "outlier_pct": 20.9,
+          "npmi": 0.140067205191232
+        },
+        {
+          "seed": 45,
+          "topics": 7,
+          "td": 0.7,
+          "recovered_clusters": 2,
+          "overlap_coefficient_recovered": 3,
+          "outlier_pct": 17.1,
+          "npmi": 0.16279660662010612
+        },
+        {
+          "seed": 46,
+          "topics": 9,
+          "td": 0.7111,
+          "recovered_clusters": 2,
+          "overlap_coefficient_recovered": 3,
+          "outlier_pct": 14.7,
+          "npmi": 0.07682093614308537
+        }
+      ],
+      "mcl3_sample": {
+        "seed": 42,
+        "topic_size": 3,
+        "terms": [
+          "technology",
+          "ledger",
+          "distributed",
+          "distributed ledger",
+          "network",
+          "blockchain",
+          "blockchain technology",
+          "organizations",
+          "known",
+          "dlt"
+        ],
+        "abstract_indices": [
+          38,
+          64,
+          69
+        ]
       }
     },
     "B08": {
@@ -731,12 +914,73 @@
           }
         }
       ],
-      "mcl3_seed_42": {
-        "topics": 15,
-        "td": 0.7467,
-        "recovered_clusters": 4,
-        "overlap_coefficient_recovered": 4,
-        "outlier_pct": 36.6
+      "mcl3_runs": [
+        {
+          "seed": 42,
+          "topics": 15,
+          "td": 0.7467,
+          "recovered_clusters": 4,
+          "overlap_coefficient_recovered": 4,
+          "outlier_pct": 36.6,
+          "npmi": 0.07624776249525463
+        },
+        {
+          "seed": 43,
+          "topics": 18,
+          "td": 0.7167,
+          "recovered_clusters": 3,
+          "overlap_coefficient_recovered": 5,
+          "outlier_pct": 32.8,
+          "npmi": 0.05377842368591607
+        },
+        {
+          "seed": 44,
+          "topics": 15,
+          "td": 0.7333,
+          "recovered_clusters": 4,
+          "overlap_coefficient_recovered": 4,
+          "outlier_pct": 30.1,
+          "npmi": 0.07214882529203424
+        },
+        {
+          "seed": 45,
+          "topics": 17,
+          "td": 0.7529,
+          "recovered_clusters": 3,
+          "overlap_coefficient_recovered": 4,
+          "outlier_pct": 33.3,
+          "npmi": 0.0702802358877384
+        },
+        {
+          "seed": 46,
+          "topics": 13,
+          "td": 0.7154,
+          "recovered_clusters": 4,
+          "overlap_coefficient_recovered": 4,
+          "outlier_pct": 23.1,
+          "npmi": 0.06905358684390425
+        }
+      ],
+      "mcl3_sample": {
+        "seed": 42,
+        "topic_size": 4,
+        "terms": [
+          "online teaching",
+          "universities",
+          "online",
+          "schools",
+          "pursuing",
+          "management",
+          "programs",
+          "equity",
+          "business",
+          "teaching"
+        ],
+        "abstract_indices": [
+          27,
+          33,
+          38
+        ]
       }
     },
     "B16": {
@@ -906,12 +1150,73 @@
           }
         }
       ],
-      "mcl3_seed_42": {
-        "topics": 2,
-        "td": 0.75,
-        "recovered_clusters": 1,
-        "overlap_coefficient_recovered": 2,
-        "outlier_pct": 0.0
+      "mcl3_runs": [
+        {
+          "seed": 42,
+          "topics": 2,
+          "td": 0.75,
+          "recovered_clusters": 1,
+          "overlap_coefficient_recovered": 2,
+          "outlier_pct": 0.0,
+          "npmi": 0.11179636304922831
+        },
+        {
+          "seed": 43,
+          "topics": 2,
+          "td": 0.75,
+          "recovered_clusters": 1,
+          "overlap_coefficient_recovered": 2,
+          "outlier_pct": 0.0,
+          "npmi": 0.11179636304922831
+        },
+        {
+          "seed": 44,
+          "topics": 2,
+          "td": 0.75,
+          "recovered_clusters": 1,
+          "overlap_coefficient_recovered": 2,
+          "outlier_pct": 0.0,
+          "npmi": 0.11179636304922831
+        },
+        {
+          "seed": 45,
+          "topics": 2,
+          "td": 0.75,
+          "recovered_clusters": 1,
+          "overlap_coefficient_recovered": 2,
+          "outlier_pct": 0.0,
+          "npmi": 0.11179636304922831
+        },
+        {
+          "seed": 46,
+          "topics": 2,
+          "td": 0.75,
+          "recovered_clusters": 1,
+          "overlap_coefficient_recovered": 2,
+          "outlier_pct": 0.0,
+          "npmi": 0.11179636304922831
+        }
+      ],
+      "mcl3_sample": {
+        "seed": 42,
+        "topic_size": 10,
+        "terms": [
+          "data",
+          "power",
+          "solar",
+          "learning",
+          "generation",
+          "pv power",
+          "pv",
+          "model",
+          "power generation",
+          "models"
+        ],
+        "abstract_indices": [
+          3,
+          35,
+          39
+        ]
       }
     },
     "B17": {
@@ -1089,12 +1394,73 @@
           }
         }
       ],
-      "mcl3_seed_42": {
-        "topics": 13,
-        "td": 0.6769,
-        "recovered_clusters": 5,
-        "overlap_coefficient_recovered": 7,
-        "outlier_pct": 21.7
+      "mcl3_runs": [
+        {
+          "seed": 42,
+          "topics": 13,
+          "td": 0.6769,
+          "recovered_clusters": 5,
+          "overlap_coefficient_recovered": 7,
+          "outlier_pct": 21.7,
+          "npmi": 0.10912422327508581
+        },
+        {
+          "seed": 43,
+          "topics": 13,
+          "td": 0.7385,
+          "recovered_clusters": 3,
+          "overlap_coefficient_recovered": 7,
+          "outlier_pct": 27.7,
+          "npmi": 0.08987712062119105
+        },
+        {
+          "seed": 44,
+          "topics": 15,
+          "td": 0.7267,
+          "recovered_clusters": 4,
+          "overlap_coefficient_recovered": 8,
+          "outlier_pct": 24.7,
+          "npmi": 0.11117550428947691
+        },
+        {
+          "seed": 45,
+          "topics": 14,
+          "td": 0.6857,
+          "recovered_clusters": 5,
+          "overlap_coefficient_recovered": 7,
+          "outlier_pct": 19.9,
+          "npmi": 0.09878369303148551
+        },
+        {
+          "seed": 46,
+          "topics": 12,
+          "td": 0.7,
+          "recovered_clusters": 5,
+          "overlap_coefficient_recovered": 7,
+          "outlier_pct": 18.7,
+          "npmi": 0.10423109977121398
+        }
+      ],
+      "mcl3_sample": {
+        "seed": 42,
+        "topic_size": 4,
+        "terms": [
+          "firms",
+          "esg",
+          "governance",
+          "corporate governance",
+          "corporate",
+          "scores",
+          "market",
+          "sustainability",
+          "relevance",
+          "sustainability performance"
+        ],
+        "abstract_indices": [
+          62,
+          73,
+          85
+        ]
       }
     }
   },

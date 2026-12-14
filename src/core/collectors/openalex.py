@@ -1,7 +1,7 @@
 import re
 import httpx
 import pandas as pd
-from typing import List, Dict, Optional
+from typing import Any, List, Dict, Optional
 import logging
 from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception_type
 
@@ -18,7 +18,17 @@ class OpenAlexCollector:
         if email:
             self.headers["mailto"] = email
 
-    def fetch_papers(self, query: str, limit: Optional[int] = 100, start_year: Optional[int] = None, end_year: Optional[int] = None, resume: bool = True) -> pd.DataFrame:
+    def fetch_papers(
+        self,
+        query: str,
+        limit: Optional[int] = 100,
+        start_year: Optional[int] = None,
+        end_year: Optional[int] = None,
+        resume: bool = True,
+        include_base_set: bool = False,
+        base_set_max_per_paper: int = 25,
+        base_set_max_total: int = 1000,
+    ) -> pd.DataFrame:
         """Fetches papers from OpenAlex using cursor-based deep pagination with automatic checkpoint recovery.
         
         Set limit=None or limit=0 for unlimited fetching of all matching papers.
@@ -115,7 +125,126 @@ class OpenAlexCollector:
                 break
                 
         logger.info(f"OpenAlex fetch complete. Total papers retrieved: {len(all_results)}")
-        return self._to_dataframe(all_results)
+        df = self._to_dataframe(all_results)
+        if include_base_set and not df.empty:
+            df = self.expand_base_set(
+                df,
+                max_per_paper=base_set_max_per_paper,
+                max_total_base=base_set_max_total,
+            )
+        return df
+
+    @staticmethod
+    def _short_openalex_id(raw_id: Any) -> str:
+        """Normalize an OpenAlex work URL or ID to its short 'W...' identifier."""
+        if not raw_id:
+            return ""
+        text = str(raw_id).strip()
+        if "/" in text:
+            text = text.rstrip("/").split("/")[-1]
+        return text if text.startswith("W") else ""
+
+    def expand_base_set(
+        self,
+        root_df: pd.DataFrame,
+        max_per_paper: int = 25,
+        max_total_base: int = 1000,
+        include_cited: bool = True,
+        include_citing: bool = True,
+    ) -> pd.DataFrame:
+        """Expand a root-set DataFrame with 1-hop cited and citing base-set papers.
+
+        Tags original rows with ``Set_Role='root'`` and newly fetched 1-hop
+        neighbors with ``Set_Role='base'``, deduplicating by OpenAlex work ID.
+        """
+        if root_df is None or root_df.empty:
+            return root_df
+
+        root_tagged = root_df.copy()
+        if "Set_Role" not in root_tagged.columns:
+            root_tagged["Set_Role"] = "root"
+
+        root_ids = {
+            sid
+            for sid in (self._short_openalex_id(eid) for eid in root_tagged.get("EID", []))
+            if sid
+        }
+        candidate_ids: List[str] = []
+        seen_candidates = set(root_ids)
+
+        def _add_candidate(raw_id: Any) -> None:
+            sid = self._short_openalex_id(raw_id)
+            if sid and sid not in seen_candidates and len(candidate_ids) < max_total_base:
+                seen_candidates.add(sid)
+                candidate_ids.append(sid)
+
+        if include_cited and "References" in root_tagged.columns:
+            for refs in root_tagged["References"].dropna():
+                count = 0
+                for ref in str(refs).split(";"):
+                    if count >= max_per_paper or len(candidate_ids) >= max_total_base:
+                        break
+                    sid = self._short_openalex_id(ref)
+                    if sid and sid not in seen_candidates:
+                        _add_candidate(sid)
+                        count += 1
+
+        base_results: List[Dict[str, Any]] = []
+
+        if include_citing:
+            # Reserve up to half the budget for citing works when both directions are enabled
+            # so a large reference list cannot starve citing neighbors to zero.
+            reserved_cited = min(len(candidate_ids), max_total_base // 2) if include_cited else 0
+            citing_budget = max(0, max_total_base - reserved_cited)
+            for rid in list(root_ids):
+                if len(base_results) >= citing_budget:
+                    break
+                params: Dict[str, Any] = {
+                    "filter": f"cites:{rid}",
+                    "per_page": min(max_per_paper, citing_budget - len(base_results), 200),
+                    "select": "title,abstract_inverted_index,authorships,publication_year,doi,ids,keywords,concepts,cited_by_count,referenced_works",
+                }
+                if self.api_key:
+                    params["api_key"] = self.api_key
+                try:
+                    data = self._make_request(params)
+                    for item in data.get("results", []):
+                        if len(base_results) >= citing_budget:
+                            break
+                        sid = self._short_openalex_id(item.get("ids", {}).get("openalex"))
+                        if sid and sid not in seen_candidates:
+                            seen_candidates.add(sid)
+                            base_results.append(item)
+                except Exception as exc:
+                    logger.warning(f"Failed fetching citing works for {rid}: {exc}")
+
+        # Fetch cited candidate IDs using any remaining budget
+        batch_size = 50
+        remaining_budget = max(0, max_total_base - len(base_results))
+        to_fetch = candidate_ids[:remaining_budget]
+        for idx in range(0, len(to_fetch), batch_size):
+            batch = to_fetch[idx : idx + batch_size]
+            params = {
+                "filter": f"openalex_id:{'|'.join(batch)}",
+                "per_page": batch_size,
+                "select": "title,abstract_inverted_index,authorships,publication_year,doi,ids,keywords,concepts,cited_by_count,referenced_works",
+            }
+            if self.api_key:
+                params["api_key"] = self.api_key
+            try:
+                data = self._make_request(params)
+                base_results.extend(data.get("results", []))
+            except Exception as exc:
+                logger.warning(f"Failed fetching OpenAlex base-set batch: {exc}")
+
+        if not base_results:
+            return root_tagged
+
+        base_df = self._to_dataframe(base_results)
+        if base_df.empty:
+            return root_tagged
+        base_df["Set_Role"] = "base"
+        return pd.concat([root_tagged, base_df], ignore_index=True)
 
     def fetch_by_doi(self, doi: str) -> Optional[Dict]:
         """Fetches a single paper by DOI."""

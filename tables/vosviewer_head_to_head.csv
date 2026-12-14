@@ -1,0 +1,25 @@
+n_papers,task,backend,n_nodes,n_edges,cluster_sec,modularity,n_clusters,ari_vs_vosviewer,nmi_vs_vosviewer
+10000,coword,VOSviewer (CWTS Java),1748,14497,0.6985,0.1685,12,1.0,1.0
+10000,coword,OpenSciencePipe (CPU NetworkX),1748,14497,0.1604,0.0155,30,0.0299,0.1054
+10000,coword,OpenSciencePipe (GPU cuGraph),1748,14497,1.0128,0.0168,41,0.0246,0.1189
+10000,author_cocitation,VOSviewer (CWTS Java),6656,89593,0.9345,0.1612,15,1.0,1.0
+10000,author_cocitation,OpenSciencePipe (CPU NetworkX),6656,89593,1.3046,0.0399,17,0.0212,0.0493
+10000,author_cocitation,OpenSciencePipe (GPU cuGraph),6656,89593,0.4499,0.0391,51,0.0092,0.0681
+50000,coword,VOSviewer (CWTS Java),3455,41884,0.7067,0.1846,7,1.0,1.0
+50000,coword,OpenSciencePipe (CPU NetworkX),3455,41884,0.444,0.0063,33,0.0851,0.0272
+50000,coword,OpenSciencePipe (GPU cuGraph),3455,41884,0.4123,0.0059,33,0.0705,0.026
+50000,author_cocitation,VOSviewer (CWTS Java),14301,304907,1.4343,0.1537,12,1.0,1.0
+50000,author_cocitation,OpenSciencePipe (CPU NetworkX),14301,304907,4.1577,0.0173,18,0.0275,0.0149
+50000,author_cocitation,OpenSciencePipe (GPU cuGraph),14301,304907,0.6436,0.0171,28,0.0261,0.0199
+100000,coword,VOSviewer (CWTS Java),4275,64849,0.6923,0.1808,7,1.0,1.0
+100000,coword,OpenSciencePipe (CPU NetworkX),4275,64849,0.5955,0.0038,28,0.0409,0.0196
+100000,coword,OpenSciencePipe (GPU cuGraph),4275,64849,0.4961,0.0037,39,0.0593,0.025
+100000,author_cocitation,VOSviewer (CWTS Java),17518,505993,1.9921,0.1464,7,1.0,1.0
+100000,author_cocitation,OpenSciencePipe (CPU NetworkX),17518,505993,7.9883,0.0116,13,0.0211,0.0086
+100000,author_cocitation,OpenSciencePipe (GPU cuGraph),17518,505993,0.6706,0.0109,59,0.0172,0.0142
+250000,coword,VOSviewer (CWTS Java),4866,112379,1.1421,0.1746,7,1.0,1.0
+250000,coword,OpenSciencePipe (CPU NetworkX),4866,112379,1.4066,0.002,20,0.0183,0.008
+250000,coword,OpenSciencePipe (GPU cuGraph),4866,112379,0.5151,0.0017,22,0.0216,0.0128
+250000,author_cocitation,VOSviewer (CWTS Java),19701,959576,2.3652,0.1356,7,1.0,1.0
+250000,author_cocitation,OpenSciencePipe (CPU NetworkX),19701,959576,12.9078,0.0062,9,0.001,0.0049
+250000,author_cocitation,OpenSciencePipe (GPU cuGraph),19701,959576,0.8527,0.0061,16,0.0055,0.0047

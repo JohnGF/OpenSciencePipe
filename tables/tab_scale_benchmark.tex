@@ -1,0 +1,38 @@
+\begin{table*}[t]
+\centering
+\small
+\caption{Scale benchmark of co-word and author co-citation construction + Louvain clustering + degree centrality on synthetic Zipfian corpora from 10k to 250k papers. Naive pure-Python (\texttt{itertools.combinations} + NetworkX) is skipped above 50k papers. Speedup is relative to \texttt{naive\_python\_nx} total time at the same corpus size.}
+\label{tab:scale_benchmark}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrrrrr}
+\toprule
+Task & Backend & Papers & Nodes & Edges & Total (s) & Speedup \\
+\midrule
+coword & \texttt{naive\_python\_nx} & 10,000 & 1,748 & 14,497 & 0.311 & 1.0$\times$ \\
+coword & \texttt{sparse\_scipy\_nx} & 10,000 & 1,748 & 14,497 & 0.423 & 0.7$\times$ \\
+coword & \texttt{sparse\_cugraph\_gpu} & 10,000 & 1,748 & 14,497 & 0.715 & 0.4$\times$ \\
+author cocitation & \texttt{naive\_python\_nx} & 10,000 & 6,656 & 89,593 & 1.883 & 1.0$\times$ \\
+author cocitation & \texttt{sparse\_scipy\_nx} & 10,000 & 6,656 & 89,593 & 1.645 & 1.1$\times$ \\
+author cocitation & \texttt{sparse\_cugraph\_gpu} & 10,000 & 6,656 & 89,593 & 0.242 & 7.8$\times$ \\
+coword & \texttt{naive\_python\_nx} & 50,000 & 3,455 & 41,884 & 1.181 & 1.0$\times$ \\
+coword & \texttt{sparse\_scipy\_nx} & 50,000 & 3,455 & 41,884 & 0.787 & 1.5$\times$ \\
+coword & \texttt{sparse\_cugraph\_gpu} & 50,000 & 3,455 & 41,884 & 0.273 & 4.3$\times$ \\
+author cocitation & \texttt{naive\_python\_nx} & 50,000 & 14,301 & 304,907 & 5.994 & 1.0$\times$ \\
+author cocitation & \texttt{sparse\_scipy\_nx} & 50,000 & 14,301 & 304,907 & 5.701 & 1.1$\times$ \\
+author cocitation & \texttt{sparse\_cugraph\_gpu} & 50,000 & 14,301 & 304,907 & 0.692 & 8.7$\times$ \\
+coword & \texttt{naive\_python\_nx} & 100,000 & 0 & 0 & -- & -- \\
+coword & \texttt{sparse\_scipy\_nx} & 100,000 & 4,275 & 64,849 & 1.716 & -- \\
+coword & \texttt{sparse\_cugraph\_gpu} & 100,000 & 4,275 & 64,849 & 0.392 & -- \\
+author cocitation & \texttt{naive\_python\_nx} & 100,000 & 0 & 0 & -- & -- \\
+author cocitation & \texttt{sparse\_scipy\_nx} & 100,000 & 17,518 & 505,993 & 10.980 & -- \\
+author cocitation & \texttt{sparse\_cugraph\_gpu} & 100,000 & 17,518 & 505,993 & 0.726 & -- \\
+coword & \texttt{naive\_python\_nx} & 250,000 & 0 & 0 & -- & -- \\
+coword & \texttt{sparse\_scipy\_nx} & 250,000 & 4,866 & 112,379 & 2.218 & -- \\
+coword & \texttt{sparse\_cugraph\_gpu} & 250,000 & 4,866 & 112,379 & 0.723 & -- \\
+author cocitation & \texttt{naive\_python\_nx} & 250,000 & 0 & 0 & -- & -- \\
+author cocitation & \texttt{sparse\_scipy\_nx} & 250,000 & 19,701 & 959,576 & 23.356 & -- \\
+author cocitation & \texttt{sparse\_cugraph\_gpu} & 250,000 & 19,701 & 959,576 & 1.879 & -- \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}

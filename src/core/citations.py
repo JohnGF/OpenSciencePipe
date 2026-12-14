@@ -6,6 +6,26 @@ import logging
 
 logger = logging.getLogger(__name__)
 
+
+def graph_connectivity(label, rows, columns, node_count):
+    """Summarize an undirected edge list over its active vertices."""
+    adjacency = sp.csr_matrix(
+        (np.ones(len(rows), dtype=bool), (rows, columns)), shape=(node_count, node_count)
+    )
+    _, membership = sp.csgraph.connected_components(adjacency, directed=False)
+    active = (np.bincount(rows, minlength=node_count) + np.bincount(columns, minlength=node_count)) > 0
+    sizes = np.bincount(membership[active])
+    largest = int(sizes.max(initial=0))
+    return {
+        "rule": label,
+        "edges": len(rows),
+        "active_nodes": int(active.sum()),
+        "active_components": int(np.count_nonzero(sizes)),
+        "largest_component": largest,
+        "largest_component_pct_active": 100 * largest / max(1, int(active.sum())),
+    }
+
+
 class CitationsAnalysis:
     def __init__(self):
         pass
@@ -154,6 +174,18 @@ class CitationsAnalysis:
         
         logger.info(f"Bibliographic coupling completed. Found {len(results)} coupling pairs.")
         return results
+
+    def summarize_cocitation_thresholds(self, edges: pd.DataFrame, min_weights: list[int]) -> pd.DataFrame:
+        """Measure connectivity at inclusive cutoffs on a complete co-citation edge list."""
+        nodes = pd.Index(edges["cited_1"].unique()).union(pd.Index(edges["cited_2"].unique()), sort=False)
+        rows = nodes.get_indexer(edges["cited_1"])
+        columns = nodes.get_indexer(edges["cited_2"])
+        weights = edges["co_citation_count"].to_numpy()
+        results = []
+        for weight in min_weights:
+            retained = weights >= weight
+            results.append(graph_connectivity(f"min_weight_{weight}", rows[retained], columns[retained], len(nodes)))
+        return pd.DataFrame(results)
 
     def perform_percolation_analysis(self, edge_df: pd.DataFrame, source_col: str, target_col: str, weight_col: str) -> pd.DataFrame:
         """

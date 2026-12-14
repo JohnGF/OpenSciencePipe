@@ -113,11 +113,30 @@ def eval_bertopic_stability(output, check_archive=False):
                     if words else None
                 ),
             })
-        assignments, words, _ = fit_topics(pipeline, texts, embeddings, SEEDS[0], min_cluster_size=3, embedder=embedder)
-        ablation = {
-            **score_terms(words, cluster_sets),
-            "outlier_pct": round(100 * int(np.count_nonzero(assignments == -1)) / len(texts), 1),
-        }
+        ablation_runs = []
+        for seed in SEEDS:
+            assignments, words, _ = fit_topics(
+                pipeline, texts, embeddings, seed, min_cluster_size=3, embedder=embedder
+            )
+            ablation_runs.append({
+                "seed": seed,
+                **score_terms(words, cluster_sets),
+                "outlier_pct": round(100 * int(np.count_nonzero(assignments == -1)) / len(texts), 1),
+                "npmi": compute_cv_coherence_approx(words, texts),
+            })
+            if seed == SEEDS[0]:
+                # Record the smallest topic for a descriptive check of fragmentation.
+                counts = pd.Series(assignments[assignments != -1]).value_counts().sort_index()
+                if not counts.empty:
+                    topic = int(counts.idxmin())
+                    ablation_sample = {
+                        "seed": seed,
+                        "topic_size": int(counts[topic]),
+                        "terms": words[list(counts.index).index(topic)],
+                        "abstract_indices": np.flatnonzero(assignments == topic)[:3].tolist(),
+                    }
+                else:
+                    ablation_sample = None
         differences = {
             key: {"archived": value, "rerun": runs[0][key]}
             for key, value in expected.items() if value != runs[0][key]
@@ -129,7 +148,8 @@ def eval_bertopic_stability(output, check_archive=False):
             "archived_seed_42": expected,
             "seed_42_differences": differences,
             "runs": runs,
-            "mcl3_seed_42": ablation,
+            "mcl3_runs": ablation_runs,
+            "mcl3_sample": ablation_sample,
         }
         print(f"{bid} seed 42 differences: {differences or 'none'}", flush=True)
 

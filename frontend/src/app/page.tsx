@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { Search, Play, FileText, CheckCircle, AlertCircle, Loader2, Download, Database, BarChart3, Network, Sliders, UploadCloud, RefreshCw, RotateCcw, Target, Layers, Sparkles } from "lucide-react";
 import NetworkVisualizer from "./NetworkVisualizer";
 import DataVisualizerStudio from "./DataVisualizerStudio";
+import ReviewPlanner from "./ReviewPlanner";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -42,7 +43,7 @@ export default function Dashboard() {
   useEffect(() => {
     setTimeStr(new Date().toLocaleTimeString());
 
-    fetch(`${API_BASE}/health`)
+    fetch(`${API_BASE}/api/health`)
       .then(res => res.json())
       .then(data => setHealth(data))
       .catch(() => setHealth({status: "offline", gpu_available: false}));
@@ -56,7 +57,7 @@ export default function Dashboard() {
 
     const interval = setInterval(async () => {
       try {
-        const res = await fetch(`${API_BASE}/tasks/${taskId}`);
+        const res = await fetch(`${API_BASE}/api/tasks/${taskId}`);
         const data = await res.json();
         setStatus(data.status);
         
@@ -113,7 +114,7 @@ export default function Dashboard() {
 
   const refreshResults = async () => {
     try {
-      const res = await fetch(`${API_BASE}/list-results`);
+      const res = await fetch(`${API_BASE}/api/list-results`);
       const data = await res.json();
       setResults(data.results);
     } catch (err) {
@@ -123,7 +124,7 @@ export default function Dashboard() {
 
   const refreshDataFiles = async () => {
     try {
-      const res = await fetch(`${API_BASE}/list-data`);
+      const res = await fetch(`${API_BASE}/api/list-data`);
       const data = await res.json();
       setDataFiles(data.data);
     } catch (err) {
@@ -140,7 +141,7 @@ export default function Dashboard() {
       if (startYear) payload.start_year = parseInt(startYear);
       if (endYear) payload.end_year = parseInt(endYear);
 
-      const res = await fetch(`${API_BASE}/collect`, {
+      const res = await fetch(`${API_BASE}/api/collect`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
@@ -270,6 +271,13 @@ export default function Dashboard() {
           <p className="text-slate-500 italic">FastAPI + Next.js Research Dashboard</p>
         </div>
         <div className="flex items-center gap-3">
+          <button
+            onClick={() => setShowVisualizer(true)}
+            className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white shadow-md flex items-center gap-1.5 transition-all"
+          >
+            <Network className="w-4 h-4 text-blue-400" />
+            Network Visualizer
+          </button>
           <button
             onClick={() => {
               setStudioFile(dataFiles[0] || "");
@@ -435,6 +443,12 @@ export default function Dashboard() {
                 {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Play className="w-5 h-5" />}
                 Fetch Data from APIs
               </button>
+              <ReviewPlanner search={{
+                query,
+                limit,
+                start_year: startYear ? Number(startYear) : undefined,
+                end_year: endYear ? Number(endYear) : undefined,
+              }} />
             </div>
           </section>
 
@@ -494,30 +508,30 @@ export default function Dashboard() {
                     No data files found. Collect or upload some data first!
                   </div>
                 ) : (
-                  <div className="grid gap-3">
+                  <div className="grid gap-3 max-h-96 overflow-y-auto pr-1">
                     {dataFiles.map((file) => (
-                      <div key={file} className="flex items-center justify-between p-4 bg-slate-50 rounded-xl border border-slate-100 hover:border-blue-200 transition-colors">
-                        <div className="flex items-center gap-3">
-                          <FileText className="w-5 h-5 text-slate-400" />
-                          <div>
-                            <p className="font-medium text-slate-800 text-sm">{file}</p>
+                      <div key={file} className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 p-4 bg-slate-50 rounded-xl border border-slate-100 hover:border-blue-200 transition-colors min-w-0">
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                          <FileText className="w-5 h-5 text-slate-400 shrink-0" />
+                          <div className="min-w-0">
+                            <p className="font-medium text-slate-800 text-sm truncate" title={file}>{file}</p>
                             <p className="text-xs text-slate-500">Ready for Bibliometric Pipeline</p>
                           </div>
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 shrink-0">
                           <button
                             onClick={() => {
                               setStudioFile(file);
                               setShowStudio(true);
                             }}
-                            className="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors border border-indigo-200"
+                            className="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors border border-indigo-200 whitespace-nowrap"
                             title="Customize charts & visuals"
                           >
                             <Sparkles className="w-3.5 h-3.5" />
                             Visualize
                           </button>
                           <a 
-                            href={`${API_BASE}/data/${file}`} 
+                            href={`${API_BASE}/api/file/data/${encodeURIComponent(file)}`} 
                             target="_blank"
                             className="p-2 text-slate-400 hover:text-blue-600 transition-colors"
                             title="Download CSV"
@@ -527,7 +541,7 @@ export default function Dashboard() {
                           <button 
                             onClick={() => handleAnalyze(file)}
                             disabled={loading || !!taskId}
-                            className="bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition-colors disabled:opacity-50"
+                            className="bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition-colors disabled:opacity-50 whitespace-nowrap"
                           >
                             <BarChart3 className="w-4 h-4" />
                             Run Analysis

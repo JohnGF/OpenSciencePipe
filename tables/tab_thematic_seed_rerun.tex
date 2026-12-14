@@ -2,9 +2,10 @@
 \centering\small
 \caption{Five-seed thematic comparison on shared abstract inputs. Recovery counts use one-to-one Jaccard matching at threshold $0.10$. Values are means and sample standard deviations over seeds 42--46. LDA uses the published topic count.}
 \label{tab:thematic-seed-rerun}
+\setlength{\tabcolsep}{3pt}
 \begin{tabular}{lrrrrrrr}
 \toprule
-Benchmark & Abstracts & Published $K$ & BERTopic $K$ & BERTopic TD & Outliers (\%) & BERTopic recovery & LDA recovery \\
+Benchmark & Abstracts & \shortstack{Published\\ $K$} & \shortstack{BERTopic\\ $K$} & \shortstack{BERTopic\\ TD} & \shortstack{Outliers\\ (\%)} & \shortstack{BERTopic\\ recovery} & \shortstack{LDA\\ recovery} \\
 \midrule
 B07 & 224 & 3 & $3.2\pm1.1$ & $0.730\pm0.027$ & $43.8\pm11.5$ & $1.0\pm0.7$ & $0.6\pm0.5$ \\
 B12 & 141 & 6 & $2.0\pm0.0$ & $0.900\pm0.000$ & $0.0\pm0.0$ & $0.0\pm0.0$ & $0.0\pm0.0$ \\

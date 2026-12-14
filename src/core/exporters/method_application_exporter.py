@@ -1,4 +1,5 @@
 import os
+import re
 import sys
 import pandas as pd
 import logging
@@ -41,29 +42,40 @@ def export_method_application_table(output_dir: str = "pipeline_results", force:
             abstracts = df["Abstract"].fillna("").astype(str).str.lower() if "Abstract" in df.columns else pd.Series([""]*len(df))
             text = titles + " " + abstracts
 
+            re_deep = re.compile(r"\bdeep learning\b|\bcnn\b|\bconvolutional\b|\btransformer\w*|\bconformer\b|\bautoencoder\w*|\blatent representation|\bneural network\w*")
+            re_spat = re.compile(r"\bcommon spatial\b|\bcsp\b|\bfbcsp\b|\briemannian\b|\bspatial filter")
+            re_aper = re.compile(r"\baperiodic\b|1/f|\bspecparam\b|\bfooof\b|\birasa\b|\bstochastic resonance\b|\bpink noise\b|\bscale-free\b")
+            re_bss = re.compile(r"\bica\b|\bindependent component\b|\bblind source\b|\bartifact removal\b|\bartifact correction\b|\bwavelet\w*|\bdenois\w*|\bfiltering\b|\bsuppression\b")
+
+            re_rehab = re.compile(r"\bstroke\b|hemipares|neurorehab|motor recovery|upper[\s\-]limb|\bgait\b|exoskelet|orthos|\bfes\b|wheelchair|prosthes|prosthet|assistive robot")
+            re_mi = re.compile(r"motor imagery|\bmi-bci\b|sensorimotor rhythm|mu rhythm|\berd/ers\b|\berd\b|\bers\b|movement intent|imagined movement|hand movement")
+            re_ep = re.compile(r"\bssvep\b|\bp300\b|speller|steady[\s\-]state visual|evoked potential|visual evoked|event[\s\-]related potential|\boddball\b")
+            re_aff = re.compile(r"\bemotion\b|affective|mental workload|\bworkload\b|\bfatigue\b|drowsiness|vigilance|cognitive load")
+            re_nf = re.compile(r"neurofeedback|brain[\s\-]state|neuromodulation|closed[\s\-]loop|cognitive training|alpha training")
+
             methods = []
             apps = []
             for t in text:
-                if any(k in t for k in ["deep learning", "cnn", "convolutional", "transformer", "conformer", "autoencoder", "latent representation", "neural network"]):
+                if re_deep.search(t):
                     m = "Deep Latent Decoding"
-                elif any(k in t for k in ["common spatial", "csp", "fbcsp", "riemannian", "spatial filter"]):
+                elif re_spat.search(t):
                     m = "Spatial & Riemannian Filtering"
-                elif any(k in t for k in ["aperiodic", "1/f", "specparam", "fooof", "irasa", "stochastic", "resonance", "pink noise", "scale-free"]):
+                elif re_aper.search(t):
                     m = "Aperiodic & Spectral Parameterization"
-                elif any(k in t for k in ["ica", "independent component", "blind source", "artifact removal", "artifact correction", "wavelet", "denois", "filtering", "suppression"]):
+                elif re_bss.search(t):
                     m = "Linear BSS & Explicit Filtering"
                 else:
                     m = "General Signal Processing"
 
-                if any(k in t for k in ["stroke", "hemipares", "neurorehab", "motor recovery", "upper limb", "upper-limb", "gait", "exoskelet", "orthos", "fes", "wheelchair", "prosthes", "prosthet", "assistive robot"]):
+                if re_rehab.search(t):
                     a = "Neurorehab & Assistive Robotics"
-                elif any(k in t for k in ["motor imagery", "mi-bci", "sensorimotor rhythm", "mu rhythm", "erd/ers", " erd ", " ers ", "movement intent", "imagined movement", "hand movement"]):
+                elif re_mi.search(t):
                     a = "Motor Imagery & SMR"
-                elif any(k in t for k in ["ssvep", "p300", "speller", "steady-state visual", "steady state visual", "evoked potential", "visual evoked", "event-related potential", "oddball"]):
+                elif re_ep.search(t):
                     a = "Evoked Potentials (SSVEP / P300)"
-                elif any(k in t for k in ["emotion", "affective", "mental workload", "workload", "fatigue", "drowsiness", "vigilance", "cognitive load"]):
+                elif re_aff.search(t):
                     a = "Passive & Affective BCI"
-                elif any(k in t for k in ["neurofeedback", "brain-state", "neuromodulation", "closed-loop", "cognitive training", "alpha training"]):
+                elif re_nf.search(t):
                     a = "Neurofeedback & Closed-Loop"
                 else:
                     a = "General BCI & Neural Decoding"
