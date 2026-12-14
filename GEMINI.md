@@ -10,7 +10,9 @@ The project is a modular, schema-driven Python pipeline for bibliometric researc
 - **`src/core/ingestion.py`**: Data loading and Pydantic schema validation.
 - **`src/core/nlp.py`**: BERTopic modeling and CAGR calculations.
 - **`src/core/network.py`**: GPU-accelerated co-authorship networks via `cuGraph`.
-- **`src/core/viz.py`**: Centralized visualization logic (`plot_circular_community_network`, `plot_cocitation_network`, etc.).
+- **`src/core/gpu_graph_utils.py`**: SciPy CSR (`X.T @ X`) sparse co-occurrence and `cuGraph` Louvain/centrality helpers with CPU NetworkX fallback.
+- **`src/core/coword.py`**, **`author_cocitation.py`**, **`thematic_evolution.py`**, **`historiograph.py`**, **`rpys.py`**, **`three_field.py`**, **`scientometrics.py`**, **`aggregated_coupling.py`**: Full science-mapping & scientometric suite (co-word + Callon strategic diagram, ACA, keyword thematic evolution, historiographic SPC paths, RPYS, Three-Field Sankey, Bradford/Lotka laws + Source Co-citation, and aggregated bibliographic coupling).
+- **`src/core/viz.py`**: Centralized visualization logic (`plot_circular_community_network`, `plot_cocitation_network`, `plot_coword_network`, `plot_strategic_diagram`, etc.).
 - **`src/pipeline.py`**: Orchestration layer with CLI support.
 - **`src/ui/app.py`**: Flet-based GUI for autonomous collection and pipeline execution.
 

@@ -18,30 +18,28 @@ This list tracks planned enhancements and advanced features to elevate the bibli
 
 ---
 
-## 🟨 Priority 2: Advanced NLP & Temporal Evolution
+## 🟨 Priority 2: Science Mapping Methods
 
-- [ ] **Dynamic Topic Modeling (DTM)**:
-  - Leverage BERTopic's native Topics-over-Time feature to analyze how identified research topics grow, decline, or evolve conceptually across the years, using the non-null `Year` field of the papers.
-- [ ] **Topic-Keyword Correlation**:
-  - Map and visualize which author keywords correspond most strongly to which BERTopic clusters.
+- [x] **Co-word mapping**:
+  - Implemented in `src/core/coword.py`, `src/core/viz.py`, `src/core/exporters/coword_exporter.py`, and `AnalysisOrchestrator` (`--coword-min-freq`, `--coword-norm`), with Callon strategic diagrams and unit tests.
+- [ ] **Pipeline topic-over-time export**:
+  - A BERTopic topics-over-time helper exists in `src/core/nlp.py`, but the standard `nlp` stage does not currently export its results. Wire it into orchestration with an explicit output and replayable configuration if this analysis is needed.
 
----
+## Implemented science-mapping capabilities (avoid duplicating these TODOs)
 
-## 🟨 Priority 3: Network Topologies & Centralities
+- [x] **Author Co-Citation Analysis (ACA)** — `src/core/author_cocitation.py`
+- [x] **Keyword Thematic Evolution Across Time Slices** — `src/core/thematic_evolution.py`
+- [x] **Historiographic Citation Paths (SPC)** — `src/core/historiograph.py`
+- [x] **RPYS, Bradford's Law, Lotka's Law & Author Impact Metrics, Source Co-Citation** — `src/core/rpys.py`, `src/core/scientometrics.py`
+- [x] **Three-Field Sankey Plot & Aggregated Bibliographic Coupling** — `src/core/three_field.py`, `src/core/aggregated_coupling.py`
+- [x] **SciPy CSR + cuGraph GPU Acceleration & 10k-250k Scale / VOSviewer Benchmarks** — `src/core/gpu_graph_utils.py`, `scripts/benchmark_scale_gpu.py`, `scripts/benchmark_vs_vosviewer.py`
+- [x] **Topic-keyword relationship helper** — implemented in `src/core/nlp.py`; check orchestration and exports before extending it.
+- [x] **Co-authorship communities and centrality** — Louvain, PageRank, degree, and betweenness calculations exist in `src/core/network.py`.
+- [x] **Community impact summary** — community-level publication/citation aggregation exists in `src/core/network.py`.
+- [x] **Directed citation graph builder** — implemented in `src/core/network.py`; this is not necessarily part of the default `biblio` run.
+- [x] **Country and institution collaboration graph builders** — implemented in `src/core/network.py` and used by related reporting paths.
 
-- [ ] **Bridge & Hub Identification**:
-  - Add calculations for **Betweenness Centrality** (to find bridge researchers between clusters) and **Degree Centrality** (most prolific co-authors) in `src/core/network.py`.
-- [ ] **Community Impact Metrics**:
-  - Calculate the average citation count or aggregate H-index of Louvain partition communities to highlight the most influential sub-fields in the network.
-- [ ] **Directed Citation Networks**:
-  - Create a directed network tracking citation flows (which papers cite which other papers in the collection) to map the conceptual lineage of ideas.
-
----
-
-## 🟩 Priority 4: Geopolitical & Collaboration Analysis
-
-- [ ] **Co-Country Collaboration Network**:
-  - Use parsed author affiliation countries to build a country-to-country undirected network where edges represent co-authorship. This visualizes international collaboration clusters and research partnerships.
+Checkmarks here indicate code exists. They do not imply that every builder is exposed as a default CLI stage or has been benchmarked for accuracy across data sources.
 
 ---
 

@@ -81,3 +81,14 @@ uv run biblio-pipeline \
   --output pipeline_results_manuscript_33k
 ```
 
+### 3. Science Mapping & Scientometric Flags
+Flag | Default | Description
+--- | --- | ---
+`--coword-min-freq` | `2` | Minimum keyword frequency for co-word network inclusion
+`--coword-norm` | `association_strength` | Edge weight normalization (`association_strength`, `salton_cosine`, `jaccard`, `equivalence_index`)
+`--aca-min-citations` | `2` | Minimum cited-author count for author co-citation analysis
+`--evolution-periods` | `3` | Number of time slices for keyword thematic evolution
+`--historiograph-top-n` | `30` | Maximum milestone papers in historiographic citation paths
+`--agg-coupling-entity` | `source` | Entity level for aggregated bibliographic coupling (`source`, `author`, `country`)
+`--three-field-top-n` | `10` | Top items per column in Three-Field Sankey plot
+

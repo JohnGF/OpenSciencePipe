@@ -1,67 +1,63 @@
-# Network Analysis & Graph Analytics
+# Network Analysis and Graph Analytics
 
-[Back to Wiki Home](file:///run/media/john/ssd%20external%20storage/git/bibliometric/docs/wiki/Home.md)
+[Back to Wiki Home](Home.md)
 
----
+## Available analyses
 
-## Overview
+OpenSciencePipe has graph-building and analysis code for collaboration and citation data. Availability depends on input fields: citation maps require usable references, and author/institution/country maps require parseable authorship or affiliation data. A method implemented as a class function is not necessarily run by the default CLI pipeline; see the pipeline notes below.
 
-The network analysis engine in [src/core/network.py](file:///run/media/john/ssd%20external%20storage/git/bibliometric/src/core/network.py) constructs and analyzes complex scientific co-authorship and citation networks.
+| Network or analysis | Unit and relation | Current status |
+|---|---|---|
+| Co-authorship | Authors connected by joint publications | Built by the `network` stage; exports `network_edges.csv` and `network_nodes.csv`, with Louvain partition and centrality fields on supported paths. |
+| Country collaboration | Countries connected through shared papers | Builder exists in `src/core/network.py`; used by country analysis/reporting paths where configured. |
+| Institution collaboration | Institutions connected through shared papers | Builder exists in `src/core/network.py`; used by institutional analysis/reporting paths where configured. |
+| Direct citation | Corpus publications connected by citation | Directed graph builder exists in `src/core/network.py`; it requires resolvable internal references and is not the same as the default co-authorship map. |
+| Co-citation | Cited works connected when cited by the same corpus publication | Run by the `cocitation` stage; exports `network_cocitations.csv`. |
+| Bibliographic coupling | Corpus publications connected by shared references | Builder exists and is run by the `coupling` stage after reference-matrix construction; exports `network_coupling.csv`. |
+| Weight-threshold connectivity | Components and largest-component coverage across edge cutoffs | Co-citation threshold summaries and broader percolation analysis are available through the pipeline. |
 
-It features **GPU Acceleration (RAPIDS cuGraph)** when running inside NVIDIA-enabled container environments, with automatic fallback to **CPU (NetworkX / python-louvain)** on standard host hardware.
+## Co-authorship networks
 
----
+The main `network` stage builds a weighted author graph and writes `network_edges.csv` and `network_nodes.csv`. Louvain communities, PageRank, degree centrality, and betweenness centrality are calculated on supported CPU/GPU paths. GPU availability is environment-dependent; CPU fallback is available. The analysis is descriptive and should not be read as author quality or influence without considering data coverage and metric assumptions.
 
-## Network Analysis Capabilities
+Common stage selection:
 
-```mermaid
-flowchart LR
-    papers["Publication Records"] --> coauth["Co-authorship Network"]
-    papers --> citation["Citation Matrices"]
-    
-    coauth --> louvain["Louvain Community Detection"]
-    coauth --> pagerank["PageRank Node Scoring"]
-
-    citation --> coupling["Bibliographic Coupling"]
-    citation --> cocite["Co-Citation Analysis"]
-    citation --> perc["Percolation Threshold Analysis"]
+```bash
+uv run biblio-pipeline --file corpus.csv --stages network --output outputs/network
 ```
 
----
+## Citation-derived networks
 
-## 1. Co-authorship Graph Construction
+Co-citation and bibliographic coupling use the source-to-reference matrix. Co-citation projects it onto cited works; coupling projects it onto source publications. Both currently retain shared-reference/co-citation counts as edge weights. The code does not currently offer a normalized similarity measure as a general CLI option.
 
-- **Nodes**: Individual authors extracted from publication records.
-- **Edges**: Weighted co-authorship links, where `weight` represents the number of joint publications.
-- **Filtering**: Supports `--min-publications N` thresholding to filter out low-frequency authors.
+```bash
+uv run biblio-pipeline --file corpus.csv --stages cocitation,coupling --output outputs/citation_maps
+```
 
-### Graph Analytics Metrics
-Metric | Engine | Description
---- | --- | ---
-**Louvain Partitioning** | `cugraph.louvain` / `community.best_partition` | Unsupervised modularity optimization for detecting research author clusters.
-**PageRank** | `cugraph.pagerank` / `nx.pagerank` | Measures author centrality and global influence in the co-authorship network.
+To inspect co-citation graph connectivity at specified inclusive edge weights:
 
----
+```bash
+uv run biblio-pipeline --file corpus.csv --stages cocitation --cocitation-min-weights 1,2,5,10 --output outputs/cocitation_sweep
+```
 
-## 2. Bibliographic Coupling & Co-Citation Analysis
+This writes the complete computed edge list to `network_cocitations.csv` and threshold summaries to `cocitation_thresholds.csv`. The summary includes edge count, active nodes, component count, and largest-component coverage. `percolation` is a separate edge-filtering analysis and writes `percolation_results.csv` when compatible edges are available.
 
-Implemented in [src/core/citations.py](file:///run/media/john/ssd%20external%20storage/git/bibliometric/src/core/citations.py):
+## Science Mapping Suite & GPU Acceleration
 
-- **Co-Citation Analysis**: Measures how frequently two cited references are cited together by papers in the collected dataset ($C = R^T R$).
-- **Bibliographic Coupling**: Measures shared references between papers in the dataset ($B = R R^T$).
+In addition to document co-citation, coupling, and collaboration graphs, the pipeline now includes:
+- **Co-Word Mapping & Callon Strategic Diagram** (`src/core/coword.py`)
+- **Keyword Thematic Evolution Across Time Slices** (`src/core/thematic_evolution.py`)
+- **Author & Source Co-Citation Analysis** (`src/core/author_cocitation.py`, `src/core/scientometrics.py`)
+- **Historiographic Direct Citation Paths (SPC)** (`src/core/historiograph.py`)
+- **RPYS, Bradford's Law, Lotka's Law & Author Impact Metrics** (`src/core/rpys.py`, `src/core/scientometrics.py`)
+- **Three-Field Sankey Plot & Aggregated Bibliographic Coupling** (`src/core/three_field.py`, `src/core/aggregated_coupling.py`)
+- **Sparse CSR & `cuGraph` GPU Acceleration** (`src/core/gpu_graph_utils.py`) with automatic CPU NetworkX fallback.
 
----
+## Implementation references
 
-## 3. Percolation Analysis
-
-Percolation analysis tests network resilience and core-periphery structure by iteratively removing edges below a weight threshold $w_{thresh}$ and tracking the size of the Giant Connected Component (GCC).
-
-Outputs `percolation_results.csv` and static plot `percolation_analysis.pdf`.
-
----
-
-## 4. Leader Filtering in Static & Web Graphs
-
-Both static PDF generation ([src/core/viz.py](file:///run/media/john/ssd%20external%20storage/git/bibliometric/src/core/viz.py#L141)) and web visualization support **Top Leaders Per Community** filtering:
-- `--top-per-community 1`: Keeps only the single top author leader per Louvain partition.
-- `--top-per-community N`: Keeps the top N leaders, preventing dense network clutter.
+- [Network builders and collaboration analysis](../../src/core/network.py)
+- [GPU sparse co-occurrence and cuGraph utilities](../../src/core/gpu_graph_utils.py)
+- [Co-word mapping and Callon strategic diagram](../../src/core/coword.py)
+- [Co-citation, coupling, and connectivity analysis](../../src/core/citations.py)
+- [Analysis stage orchestration](../../src/orchestrators/analysis_orchestrator.py)
+- [CLI flags reference](CLI-Reference.md)
