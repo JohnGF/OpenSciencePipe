@@ -6,6 +6,10 @@ import polars as pl
 import pandas as pd
 
 from src.core.nlp import BERTopicPipeline, detect_bursts_kleinberg
+try:
+    from src.core.nlp import DEFAULT_TOPIC_MIN_CLUSTER_SIZE
+except ImportError:
+    DEFAULT_TOPIC_MIN_CLUSTER_SIZE = 10
 from src.core.network import NetworkAnalysis
 from src.core.viz import Visualization
 from src.core.countries import CountryAnalysis
@@ -183,13 +187,311 @@ class AnalysisOrchestrator:
                 print(f">>> [ERROR] Failed to run keyword CAGR analysis: {e}")
                 logger.error(f"Failed to run keyword CAGR analysis: {e}")
 
+        # 3b. Co-Word Analysis
+        if self._should_run("coword", self.config.get("skip_coword", False)) and "Author Keywords" in df_pd.columns:
+            print("\n>>> [STAGE 3.3b] Co-Word Analysis - Building keyword co-occurrence network and strategic diagram...")
+            t_stage = time.time()
+            try:
+                from src.core.coword import CoWordAnalyzer
+                from src.core.exporters.coword_exporter import export_coword_themes_table
+
+                min_freq = int(self.config.get("coword_min_freq", 2))
+                normalization = self.config.get("coword_norm", "association_strength")
+                analyzer = CoWordAnalyzer(min_freq=min_freq, normalization=normalization)
+                coword_result = analyzer.analyze(df, keyword_col="Author Keywords")
+
+                data_dir = os.path.join(self.output_dir, "data")
+                tables_dir = os.path.join(self.output_dir, "tables")
+                os.makedirs(data_dir, exist_ok=True)
+                os.makedirs(tables_dir, exist_ok=True)
+
+                coword_result.nodes_df.to_csv(os.path.join(data_dir, "coword_nodes.csv"), index=False)
+                coword_result.edges_df.to_csv(os.path.join(data_dir, "coword_edges.csv"), index=False)
+                coword_result.themes_df.to_csv(os.path.join(data_dir, "coword_themes.csv"), index=False)
+
+                self.viz.plot_coword_network(
+                    coword_result,
+                    save_path=os.path.join(self.figures_dir, "Figure_coword_network.pdf"),
+                )
+                if coword_result.themes_df is not None and not coword_result.themes_df.empty:
+                    self.viz.plot_strategic_diagram(
+                        coword_result.themes_df,
+                        save_path=os.path.join(self.figures_dir, "Figure_strategic_diagram.pdf"),
+                    )
+                export_coword_themes_table(self.output_dir, themes_df=coword_result.themes_df, force=True)
+
+                bullets = [
+                    f"Keywords in Network: {len(coword_result.nodes_df):,}",
+                    f"Co-occurrence Edges: {len(coword_result.edges_df):,}",
+                    f"Thematic Clusters Identified: {len(coword_result.themes_df):,}",
+                ]
+                _print_stage_summary("Co-Word Analysis", bullets, elapsed_sec=time.time() - t_stage)
+            except ImportError as e:
+                print(f">>> [WARNING] Co-word analysis skipped (module unavailable): {e}")
+                logger.warning(f"Co-word analysis skipped (module unavailable): {e}")
+            except Exception as e:
+                print(f">>> [ERROR] Failed to run co-word analysis: {e}")
+                logger.error(f"Failed to run co-word analysis: {e}")
+
+        # 3c. Keyword Thematic Evolution Across Time Slices
+        if self._should_run("thematic_evolution", self.config.get("skip_thematic_evolution", False)) and "Author Keywords" in df_pd.columns and "Year" in df_pd.columns:
+            print("\n>>> [STAGE 3.3c] Keyword Thematic Evolution - Tracking keyword clusters across time slices...")
+            t_stage = time.time()
+            try:
+                from src.core.thematic_evolution import ThematicEvolutionAnalyzer
+                from src.core.exporters.thematic_evolution_exporter import export_thematic_evolution_table
+
+                min_freq = int(self.config.get("coword_min_freq", 2))
+                normalization = self.config.get("coword_norm", "association_strength")
+                n_periods = int(self.config.get("evolution_periods", 3))
+                evo_analyzer = ThematicEvolutionAnalyzer(min_freq=min_freq, normalization=normalization)
+                periods = evo_analyzer.default_periods(df, year_col="Year", n_periods=n_periods)
+                evo_result = evo_analyzer.analyze(df, periods=periods, year_col="Year", keyword_col="Author Keywords")
+
+                data_dir = os.path.join(self.output_dir, "data")
+                os.makedirs(data_dir, exist_ok=True)
+                evo_result.period_themes_df.to_csv(os.path.join(data_dir, "thematic_evolution_themes.csv"), index=False)
+                evo_result.transitions_df.to_csv(os.path.join(data_dir, "thematic_evolution_transitions.csv"), index=False)
+                evo_result.theme_lifecycle_df.to_csv(os.path.join(data_dir, "thematic_evolution_lifecycle.csv"), index=False)
+
+                self.viz.plot_keyword_thematic_evolution(
+                    evo_result,
+                    save_path=os.path.join(self.figures_dir, "Figure_thematic_evolution.pdf"),
+                )
+                export_thematic_evolution_table(
+                    self.output_dir,
+                    transitions_df=evo_result.transitions_df,
+                    lifecycle_df=evo_result.theme_lifecycle_df,
+                )
+                bullets = [
+                    f"Time Slices: {len(evo_result.periods)}",
+                    f"Period Themes: {len(evo_result.period_themes_df):,}",
+                    f"Transitions Tracked: {len(evo_result.transitions_df):,}",
+                ]
+                _print_stage_summary("Keyword Thematic Evolution", bullets, elapsed_sec=time.time() - t_stage)
+            except ImportError as e:
+                logger.warning(f"Keyword thematic evolution skipped (module unavailable): {e}")
+            except Exception as e:
+                print(f">>> [ERROR] Failed to run keyword thematic evolution: {e}")
+                logger.error(f"Failed to run keyword thematic evolution: {e}")
+
+        # 3d. Author Co-Citation Analysis
+        if self._should_run("author_cocitation", self.config.get("skip_author_cocitation", False)) and "References" in df_pd.columns:
+            print("\n>>> [STAGE 3.3d] Author Co-Citation Analysis - Mapping cited-scholar structure...")
+            t_stage = time.time()
+            try:
+                from src.core.author_cocitation import AuthorCoCitationAnalyzer
+                from src.core.exporters.author_cocitation_exporter import export_author_cocitation_table
+
+                min_cit = int(self.config.get("aca_min_citations", 2))
+                aca_analyzer = AuthorCoCitationAnalyzer(min_citations=min_cit)
+                aca_result = aca_analyzer.analyze(df_pd, references_col="References")
+
+                data_dir = os.path.join(self.output_dir, "data")
+                os.makedirs(data_dir, exist_ok=True)
+                aca_result.nodes_df.to_csv(os.path.join(data_dir, "author_cocitation_nodes.csv"), index=False)
+                aca_result.edges_df.to_csv(os.path.join(data_dir, "author_cocitation_edges.csv"), index=False)
+                aca_result.clusters_df.to_csv(os.path.join(data_dir, "author_cocitation_clusters.csv"), index=False)
+
+                self.viz.plot_author_cocitation_network(
+                    aca_result,
+                    save_path=os.path.join(self.figures_dir, "Figure_author_cocitation.pdf"),
+                )
+                export_author_cocitation_table(
+                    self.output_dir,
+                    nodes_df=aca_result.nodes_df,
+                    clusters_df=aca_result.clusters_df,
+                )
+                bullets = [
+                    f"Cited Authors: {len(aca_result.nodes_df):,}",
+                    f"Author Co-Citation Edges: {len(aca_result.edges_df):,}",
+                    f"Author Clusters: {len(aca_result.clusters_df):,}",
+                ]
+                _print_stage_summary("Author Co-Citation Analysis", bullets, elapsed_sec=time.time() - t_stage)
+            except ImportError as e:
+                logger.warning(f"Author co-citation analysis skipped (module unavailable): {e}")
+            except Exception as e:
+                print(f">>> [ERROR] Failed to run author co-citation analysis: {e}")
+                logger.error(f"Failed to run author co-citation analysis: {e}")
+
+        # 3e. Historiographic Citation Paths
+        if self._should_run("historiograph", self.config.get("skip_historiograph", False)) and "References" in df_pd.columns:
+            print("\n>>> [STAGE 3.3e] Historiographic Citation Paths - Extracting direct-citation backbone...")
+            t_stage = time.time()
+            try:
+                from src.core.historiograph import HistoriographAnalyzer
+                from src.core.exporters.historiograph_exporter import export_historiograph_table
+
+                top_n = int(self.config.get("historiograph_top_n", 30))
+                hist_analyzer = HistoriographAnalyzer(top_n_nodes=top_n)
+                hist_result = hist_analyzer.analyze(df_pd)
+
+                data_dir = os.path.join(self.output_dir, "data")
+                os.makedirs(data_dir, exist_ok=True)
+                hist_result.nodes_df.to_csv(os.path.join(data_dir, "historiograph_nodes.csv"), index=False)
+                hist_result.edges_df.to_csv(os.path.join(data_dir, "historiograph_edges.csv"), index=False)
+
+                self.viz.plot_historiograph(
+                    hist_result,
+                    save_path=os.path.join(self.figures_dir, "Figure_historiograph.pdf"),
+                )
+                export_historiograph_table(
+                    self.output_dir,
+                    nodes_df=hist_result.nodes_df,
+                    paths=hist_result.paths,
+                )
+                bullets = [
+                    f"Milestone Papers: {len(hist_result.nodes_df):,}",
+                    f"Direct Citation Edges: {len(hist_result.edges_df):,}",
+                    f"Main Paths Extracted: {len(hist_result.paths):,}",
+                ]
+                _print_stage_summary("Historiographic Citation Paths", bullets, elapsed_sec=time.time() - t_stage)
+            except ImportError as e:
+                logger.warning(f"Historiographic citation paths skipped (module unavailable): {e}")
+            except Exception as e:
+                print(f">>> [ERROR] Failed to run historiographic citation paths: {e}")
+                logger.error(f"Failed to run historiographic citation paths: {e}")
+
+        # 3f. Reference Publication Year Spectroscopy (RPYS)
+        if self._should_run("rpys", self.config.get("skip_rpys", False)) and "References" in df_pd.columns:
+            print("\n>>> [STAGE 3.3f] RPYS - Detecting historical reference peaks...")
+            t_stage = time.time()
+            try:
+                from src.core.rpys import RPYSAnalyzer
+                from src.core.exporters.rpys_exporter import export_rpys_table
+
+                rpys_result = RPYSAnalyzer().analyze(df_pd, references_col="References")
+                data_dir = os.path.join(self.output_dir, "data")
+                os.makedirs(data_dir, exist_ok=True)
+                rpys_result.yearly_df.to_csv(os.path.join(data_dir, "rpys_yearly.csv"), index=False)
+                rpys_result.peaks_df.to_csv(os.path.join(data_dir, "rpys_peaks.csv"), index=False)
+
+                self.viz.plot_rpys(
+                    rpys_result,
+                    save_path=os.path.join(self.figures_dir, "Figure_rpys.pdf"),
+                )
+                export_rpys_table(self.output_dir, peaks_df=rpys_result.peaks_df)
+                _print_stage_summary(
+                    "RPYS",
+                    [f"Reference Years Spanned: {len(rpys_result.yearly_df):,}", f"Peak Years Detected: {len(rpys_result.peaks_df):,}"],
+                    elapsed_sec=time.time() - t_stage,
+                )
+            except Exception as e:
+                print(f">>> [ERROR] Failed to run RPYS: {e}")
+                logger.error(f"Failed to run RPYS: {e}")
+
+        # 3g. Three-Field Plot (Authors x Keywords x Sources)
+        if self._should_run("three_field", self.config.get("skip_three_field", False)):
+            print("\n>>> [STAGE 3.3g] Three-Field Plot - Mapping Authors x Keywords x Sources...")
+            t_stage = time.time()
+            try:
+                from src.core.three_field import ThreeFieldAnalyzer
+
+                top_n = int(self.config.get("three_field_top_n", 10))
+                tf_result = ThreeFieldAnalyzer(top_n_per_field=top_n).analyze(df_pd)
+                if not tf_result.links_df.empty:
+                    data_dir = os.path.join(self.output_dir, "data")
+                    os.makedirs(data_dir, exist_ok=True)
+                    tf_result.nodes_df.to_csv(os.path.join(data_dir, "three_field_nodes.csv"), index=False)
+                    tf_result.links_df.to_csv(os.path.join(data_dir, "three_field_links.csv"), index=False)
+                    self.viz.plot_three_field_sankey(
+                        tf_result,
+                        save_path=os.path.join(self.figures_dir, "Figure_three_field.pdf"),
+                    )
+                _print_stage_summary(
+                    "Three-Field Plot",
+                    [f"Nodes: {len(tf_result.nodes_df):,}", f"Flow Links: {len(tf_result.links_df):,}"],
+                    elapsed_sec=time.time() - t_stage,
+                )
+            except Exception as e:
+                print(f">>> [ERROR] Failed to run Three-Field Plot: {e}")
+                logger.error(f"Failed to run Three-Field Plot: {e}")
+
+        # 3h. Bradford's Law, Lotka's Law, Author Impact Metrics & Source Co-Citation
+        if self._should_run("scientometrics", self.config.get("skip_scientometrics", False)):
+            print("\n>>> [STAGE 3.3h] Scientometric Laws & Impact - Running Bradford, Lotka, h/g/m-index, and Source Co-Citation...")
+            t_stage = time.time()
+            try:
+                from src.core.scientometrics import BradfordAnalyzer, LotkaAnalyzer, SourceCoCitationAnalyzer
+                from src.core.exporters.scientometrics_exporter import export_bradford_table, export_author_impact_table
+
+                data_dir = os.path.join(self.output_dir, "data")
+                os.makedirs(data_dir, exist_ok=True)
+
+                bradford_res = BradfordAnalyzer().analyze(df_pd)
+                if not bradford_res.sources_df.empty:
+                    bradford_res.sources_df.to_csv(os.path.join(data_dir, "bradford_sources.csv"), index=False)
+                    bradford_res.zones_df.to_csv(os.path.join(data_dir, "bradford_zones.csv"), index=False)
+                    self.viz.plot_bradford_law(bradford_res, save_path=os.path.join(self.figures_dir, "Figure_bradford_law.pdf"))
+                    export_bradford_table(self.output_dir, zones_df=bradford_res.zones_df, sources_df=bradford_res.sources_df)
+
+                lotka_res = LotkaAnalyzer().analyze(df_pd)
+                if not lotka_res.author_metrics_df.empty:
+                    lotka_res.distribution_df.to_csv(os.path.join(data_dir, "lotka_distribution.csv"), index=False)
+                    lotka_res.author_metrics_df.to_csv(os.path.join(data_dir, "author_impact_metrics.csv"), index=False)
+                    self.viz.plot_lotka_law(lotka_res, save_path=os.path.join(self.figures_dir, "Figure_lotka_law.pdf"))
+                    export_author_impact_table(self.output_dir, author_metrics_df=lotka_res.author_metrics_df)
+
+                if "References" in df_pd.columns:
+                    src_cocit = SourceCoCitationAnalyzer().analyze(df_pd)
+                    if not src_cocit.nodes_df.empty:
+                        src_cocit.nodes_df.to_csv(os.path.join(data_dir, "source_cocitation_nodes.csv"), index=False)
+                        src_cocit.edges_df.to_csv(os.path.join(data_dir, "source_cocitation_edges.csv"), index=False)
+                        self.viz.plot_source_cocitation_network(
+                            src_cocit,
+                            save_path=os.path.join(self.figures_dir, "Figure_source_cocitation.pdf"),
+                        )
+
+                _print_stage_summary(
+                    "Scientometric Laws & Impact",
+                    [
+                        f"Bradford Multiplier k: {bradford_res.bradford_multiplier:.2f}",
+                        f"Lotka Exponent beta: {lotka_res.beta:.2f}",
+                        f"Authors Ranked: {len(lotka_res.author_metrics_df):,}",
+                    ],
+                    elapsed_sec=time.time() - t_stage,
+                )
+            except Exception as e:
+                print(f">>> [ERROR] Failed to run scientometric laws: {e}")
+                logger.error(f"Failed to run scientometric laws: {e}")
+
+        # 3i. Aggregated Bibliographic Coupling (Source / Author / Country)
+        if self._should_run("aggregated_coupling", self.config.get("skip_aggregated_coupling", False)) and "References" in df_pd.columns:
+            print("\n>>> [STAGE 3.3i] Aggregated Bibliographic Coupling - Mapping shared reference fronts...")
+            t_stage = time.time()
+            try:
+                from src.core.aggregated_coupling import AggregatedCouplingAnalyzer
+                from src.core.exporters.aggregated_coupling_exporter import export_aggregated_coupling_table
+
+                entity_type = self.config.get("agg_coupling_entity", "source")
+                agg_res = AggregatedCouplingAnalyzer(entity_type=entity_type).analyze(df_pd)
+                data_dir = os.path.join(self.output_dir, "data")
+                os.makedirs(data_dir, exist_ok=True)
+                agg_res.nodes_df.to_csv(os.path.join(data_dir, f"aggregated_coupling_{entity_type}_nodes.csv"), index=False)
+                agg_res.edges_df.to_csv(os.path.join(data_dir, f"aggregated_coupling_{entity_type}_edges.csv"), index=False)
+
+                self.viz.plot_aggregated_coupling_network(
+                    agg_res,
+                    save_path=os.path.join(self.figures_dir, f"Figure_aggregated_coupling_{entity_type}.pdf"),
+                )
+                export_aggregated_coupling_table(self.output_dir, nodes_df=agg_res.nodes_df, entity_type=entity_type)
+                _print_stage_summary(
+                    "Aggregated Bibliographic Coupling",
+                    [f"Entity Type: {entity_type}", f"Nodes: {len(agg_res.nodes_df):,}", f"Coupling Edges: {len(agg_res.edges_df):,}"],
+                    elapsed_sec=time.time() - t_stage,
+                )
+            except Exception as e:
+                print(f">>> [ERROR] Failed to run aggregated bibliographic coupling: {e}")
+                logger.error(f"Failed to run aggregated bibliographic coupling: {e}")
+
         # 4. NLP
         if self._should_run("nlp", self.config.get("skip_nlp", False)):
             print("\n>>> [STAGE 3.4] Topic Modeling - Running BERTopic clustering and theme extraction...")
             t_stage = time.time()
             docs = df["Abstract"].drop_nulls().to_list()
             if len(docs) >= 10:
-                topics, probs = self.nlp.fit_model(docs)
+                min_cluster_size = self.config.get("topic_min_cluster_size", DEFAULT_TOPIC_MIN_CLUSTER_SIZE)
+                topics, probs = self.nlp.fit_model(docs, min_cluster_size=min_cluster_size)
                 if self.config.get("llm_topic_naming", False):
                     self.nlp.apply_llm_topic_labels()
                 topic_info = self.nlp.get_topics()
@@ -270,7 +572,8 @@ class AnalysisOrchestrator:
                 _print_stage_summary("Co-Authorship Network", bullets, elapsed_sec=time.time() - t_stage)
 
         # 6. Co-Citation
-        if self._should_run("cocitation", False):
+        cocitation_min_weights = self.config.get("cocitation_min_weights") or []
+        if cocitation_min_weights or self._should_run("cocitation", False):
             print("\n>>> [STAGE 3.6] Co-Citation Network - Processing reference coupling and citation paths...")
             t_stage = time.time()
             ref_df = None
@@ -281,6 +584,9 @@ class AnalysisOrchestrator:
 
             if ref_df is not None and not ref_df.empty:
                 cocit_df, X = self.citation_analyzer.calculate_co_citation(ref_df)
+                if cocitation_min_weights:
+                    sweep = self.citation_analyzer.summarize_cocitation_thresholds(cocit_df, cocitation_min_weights)
+                    sweep.to_csv(os.path.join(self.output_dir, "cocitation_thresholds.csv"), index=False)
                 if not cocit_df.empty:
                     cocit_df.to_csv(os.path.join(self.output_dir, "network_cocitations.csv"), index=False)
                     title_map = {}
@@ -390,8 +696,10 @@ class AnalysisOrchestrator:
                     )
                     if trajectories_df is not None and not trajectories_df.empty:
                         trajectories_df = trajectories_df[trajectories_df["Year"] <= _LAST_COMPLETE_YEAR]
+                        data_dir = os.path.join(self.output_dir, "data")
+                        os.makedirs(data_dir, exist_ok=True)
                         trajectories_df.to_csv(
-                            os.path.join(self.data_dir, "annual_trajectories.csv"), index=False
+                            os.path.join(data_dir, "annual_trajectories.csv"), index=False
                         )
                         self.viz.plot_annual_share_trajectories(
                             trajectories_df,

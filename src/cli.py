@@ -5,6 +5,10 @@ import os
 import sys
 from datetime import datetime, timezone
 
+try:
+    from src.core.nlp import DEFAULT_TOPIC_MIN_CLUSTER_SIZE
+except ImportError:
+    DEFAULT_TOPIC_MIN_CLUSTER_SIZE = 10
 from src.orchestrators.pipeline_manager import PipelineManager
 
 # Path to cloud-unlock RAM-disk credentials (KeePassXC-backed tmpfs)
@@ -73,6 +77,15 @@ _RUN_CONFIG_KEYS = (
     "screen_llm",
     "llm_model",
     "llm_topic_naming",
+    "topic_min_cluster_size",
+    "cocitation_min_weights",
+    "coword_min_freq",
+    "coword_norm",
+    "aca_min_citations",
+    "evolution_periods",
+    "historiograph_top_n",
+    "agg_coupling_entity",
+    "three_field_top_n",
     "subcluster_threshold",
     "subcluster_passes",
     "include_preprints",
@@ -86,6 +99,8 @@ _RUN_CONFIG_KEYS = (
     "skip_llm",
     "skip_collection",
     "meta_analysis",
+    "meta_effects_file",
+    "meta_review_only",
     "picos_config",
     "project_dir",
 )
@@ -292,6 +307,10 @@ def main():
     parser.add_argument("--screen-llm", action="store_true", help="Enable Option 2: LLM zero-shot classification")
     parser.add_argument("--llm-model", type=str, default="llama3.2:3b", help="Model name for Ollama LLM screening and topic naming")
     parser.add_argument("--llm-topic-naming", action="store_true", help="Use local Ollama LLM (--llm-model) to generate human-readable BERTopic cluster names")
+    parser.add_argument(
+        "--topic-min-cluster-size", type=int, default=DEFAULT_TOPIC_MIN_CLUSTER_SIZE,
+        help="Minimum size for an initial BERTopic cluster (at least 2)",
+    )
     parser.add_argument("--subcluster-threshold", type=int, default=0, help="Minimum cluster size to trigger recursive sub-clustering of oversized BERTopic topics (e.g. 40; 0 disables)")
     parser.add_argument("--subcluster-passes", type=int, default=2, help="Maximum clustering passes when --subcluster-threshold is enabled (default: 2)")
     parser.add_argument("--include-preprints", action="store_true", help="Include preprints from arXiv and bioRxiv")
@@ -305,6 +324,28 @@ def main():
     parser.add_argument("--skip-cagr", action="store_true", help="Skip keyword CAGR stage")
     parser.add_argument("--skip-country", action="store_true", help="Skip country evolution stage")
     parser.add_argument("--skip-percolation", action="store_true", help="Skip percolation analysis stage")
+    parser.add_argument(
+        "--cocitation-min-weights", help="Comma-separated positive minimum weights for a co-citation connectivity sweep",
+    )
+    parser.add_argument("--coword-min-freq", type=int, default=2, help="Minimum keyword frequency for co-word network inclusion")
+    parser.add_argument(
+        "--coword-norm",
+        type=str,
+        choices=["association_strength", "salton_cosine", "jaccard", "equivalence_index"],
+        default="association_strength",
+        help="Association measure used to weight co-word network edges",
+    )
+    parser.add_argument("--aca-min-citations", type=int, default=2, help="Minimum cited-author count for author co-citation analysis")
+    parser.add_argument("--evolution-periods", type=int, default=3, help="Number of time slices for keyword thematic evolution")
+    parser.add_argument("--historiograph-top-n", type=int, default=30, help="Maximum milestone papers in historiographic citation paths")
+    parser.add_argument(
+        "--agg-coupling-entity",
+        type=str,
+        choices=["source", "author", "country"],
+        default="source",
+        help="Entity level for aggregated bibliographic coupling",
+    )
+    parser.add_argument("--three-field-top-n", type=int, default=10, help="Top items per column in Three-Field Sankey plot")
 
 
     # Key Management & Onboarding
@@ -322,6 +363,8 @@ def main():
 
     # Meta-Analysis Options
     parser.add_argument("--meta-analysis", action="store_true", help="Run full-text PDF parsing, extraction, and meta-analysis stats")
+    parser.add_argument("--meta-effects-file", help="Pool reviewed study estimates from a CSV with study_id, effect, variance and effect_measure columns")
+    parser.add_argument("--meta-review-only", action="store_true", help="With --mode meta, export candidate effects for review and stop before pooling")
     parser.add_argument("--picos-config", type=str, help="Path to PICOS configuration JSON file")
 
     # Bibliographic Validation & Hallucination Auditing
@@ -343,6 +386,18 @@ def main():
         run_meta = _load_run_meta(pre_args.config)
 
     args = parser.parse_args()
+    if args.meta_review_only and (args.mode != "meta" or args.meta_effects_file):
+        parser.error("--meta-review-only requires --mode meta and a publication input")
+    if type(args.topic_min_cluster_size) is not int or args.topic_min_cluster_size < 2:
+        parser.error("--topic-min-cluster-size must be an integer of at least 2")
+    cocitation_min_weights = []
+    if args.cocitation_min_weights is not None:
+        try:
+            cocitation_min_weights = sorted({int(value) for value in args.cocitation_min_weights.split(",")})
+        except (AttributeError, ValueError):
+            parser.error("--cocitation-min-weights must be a comma-separated list of positive integers")
+        if min(cocitation_min_weights) < 1:
+            parser.error("--cocitation-min-weights must be a comma-separated list of positive integers")
 
     if args.setup_keys:
         from scripts.setup_keys import run_interactive_wizard
@@ -437,6 +492,15 @@ def main():
     config["screen_llm"] = args.screen_llm
     config["llm_model"] = args.llm_model
     config["llm_topic_naming"] = args.llm_topic_naming
+    config["topic_min_cluster_size"] = args.topic_min_cluster_size
+    config["cocitation_min_weights"] = cocitation_min_weights
+    config["coword_min_freq"] = args.coword_min_freq
+    config["coword_norm"] = args.coword_norm
+    config["aca_min_citations"] = args.aca_min_citations
+    config["evolution_periods"] = args.evolution_periods
+    config["historiograph_top_n"] = args.historiograph_top_n
+    config["agg_coupling_entity"] = args.agg_coupling_entity
+    config["three_field_top_n"] = args.three_field_top_n
     config["subcluster_threshold"] = args.subcluster_threshold
     config["subcluster_passes"] = args.subcluster_passes
     config["include_preprints"] = args.include_preprints
@@ -455,8 +519,22 @@ def main():
     config["skip_country"] = args.skip_country
     config["skip_percolation"] = args.skip_percolation
     config["meta_analysis"] = args.meta_analysis
+    config["meta_review_only"] = args.meta_review_only
     config["picos_config"] = args.picos_config
 
+
+    if args.meta_effects_file:
+        if any((args.file, args.zenodo, active_query, args.project_dir, args.merge_file, args.refs_file)):
+            parser.error("--meta-effects-file is a standalone input and cannot be combined with publication inputs")
+        from src.orchestrators.meta_orchestrator import MetaAnalysisOrchestrator
+
+        args.mode = "meta"
+        try:
+            MetaAnalysisOrchestrator(args.output).run_reviewed_effects(args.meta_effects_file)
+        except (OSError, ValueError) as error:
+            parser.error(str(error))
+        _save_run_config(args.output, args)
+        return
 
     manager = PipelineManager(output_dir=args.output, config=config)
 

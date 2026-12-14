@@ -1302,6 +1302,298 @@ class Visualization:
                 plt.savefig(png_path, dpi=200, bbox_inches="tight")
         return fig
 
+    def plot_coword_network(
+        self,
+        coword_result,
+        save_path: Optional[str] = None,
+        top_n: int = 60,
+        title: str = "Co-Word Network",
+    ):
+        """
+        Plots the top-N keyword co-occurrence network from a CoWordResult.
+
+        Nodes are colored by cluster, sized by frequency, and edges are scaled
+        by normalized co-occurrence weight. Handles empty results gracefully.
+        """
+        import logging
+        import networkx as nx
+
+        logger = logging.getLogger(__name__)
+
+        nodes_df = getattr(coword_result, "nodes_df", None)
+        edges_df = getattr(coword_result, "edges_df", None)
+        graph = getattr(coword_result, "graph", None)
+
+        if nodes_df is None or nodes_df.empty:
+            logger.warning("Co-word network skipped: empty nodes_df.")
+            return None
+
+        # Restrict to the top-N keywords by frequency
+        top_nodes = nodes_df.nlargest(top_n, "frequency")["keyword"].astype(str).tolist()
+        if not top_nodes:
+            logger.warning("Co-word network skipped: no keywords selected.")
+            return None
+
+        G = nx.Graph()
+        for _, row in nodes_df[nodes_df["keyword"].astype(str).isin(top_nodes)].iterrows():
+            kw = str(row["keyword"])
+            G.add_node(
+                kw,
+                frequency=float(row.get("frequency", 1)),
+                cluster=row.get("cluster", 0),
+                theme_name=row.get("theme_name", ""),
+            )
+        if edges_df is not None and not edges_df.empty:
+            sub_edges = edges_df[
+                edges_df["source"].astype(str).isin(top_nodes)
+                & edges_df["target"].astype(str).isin(top_nodes)
+            ]
+            for _, row in sub_edges.iterrows():
+                u, v = str(row["source"]), str(row["target"])
+                if u == v or u not in G or v not in G:
+                    continue
+                G.add_edge(u, v, weight=float(row.get("weight", row.get("co_occurrence", 1))))
+        elif graph is not None:
+            # Fall back to the analyzer graph restricted to top nodes
+            for u, v, data in graph.edges(data=True):
+                if u in G and v in G:
+                    G.add_edge(u, v, weight=float(data.get("weight", 1)))
+
+        if G.number_of_nodes() == 0:
+            logger.warning("Co-word network skipped: graph has no nodes.")
+            return None
+
+        fig, ax = plt.subplots(figsize=(16, 12))
+        pos = nx.spring_layout(G, k=0.55, iterations=120, seed=42)
+
+        # Color nodes by cluster
+        clusters = sorted({G.nodes[n].get("cluster", 0) for n in G.nodes})
+        palette = sns.color_palette("tab10", max(len(clusters), 10))
+        cluster_colors = {c: palette[i % len(palette)] for i, c in enumerate(clusters)}
+        node_colors = [cluster_colors[G.nodes[n].get("cluster", 0)] for n in G.nodes]
+
+        # Node size scaled by frequency
+        freqs = [G.nodes[n]["frequency"] for n in G.nodes]
+        max_f = max(freqs) if freqs else 1.0
+        node_sizes = [(f / max_f) * 900 + 150 for f in freqs]
+
+        # Edge width/alpha scaled by normalized weight
+        weights = [G[u][v]["weight"] for u, v in G.edges]
+        max_w = max(weights) if weights else 1.0
+        edge_widths = [(w / max_w) * 3.0 + 0.4 for w in weights]
+        edge_alphas = [(w / max_w) * 0.55 + 0.15 for w in weights]
+
+        for (u, v), width, alpha in zip(G.edges, edge_widths, edge_alphas):
+            p1, p2 = pos[u], pos[v]
+            ax.plot(
+                [p1[0], p2[0]],
+                [p1[1], p2[1]],
+                color="#555555",
+                alpha=alpha,
+                lw=width,
+                zorder=2,
+                solid_capstyle="round",
+            )
+
+        ax.scatter(
+            [pos[n][0] for n in G.nodes],
+            [pos[n][1] for n in G.nodes],
+            s=node_sizes,
+            c=node_colors,
+            alpha=0.92,
+            edgecolors="white",
+            linewidths=1.2,
+            zorder=3,
+        )
+
+        # Label the highest-frequency nodes, with light repulsion to reduce overlap
+        labeled = sorted(G.nodes, key=lambda n: G.nodes[n]["frequency"], reverse=True)[: max(10, min(25, len(G.nodes)))]
+        placed = []
+        for n in labeled:
+            x, y = pos[n]
+            too_close = any((x - px) ** 2 + (y - py) ** 2 < 0.004 for px, py in placed)
+            if too_close:
+                continue
+            placed.append((x, y))
+            ax.text(
+                x,
+                y + 0.025,
+                n,
+                fontsize=8.5,
+                fontweight="bold",
+                ha="center",
+                va="bottom",
+                zorder=4,
+                bbox=dict(
+                    boxstyle="round,pad=0.25",
+                    fc="white",
+                    ec=cluster_colors[G.nodes[n].get("cluster", 0)],
+                    alpha=0.9,
+                    lw=1.0,
+                ),
+            )
+
+        # Cluster / theme legend
+        import matplotlib.patches as mpatches
+
+        legend_handles = []
+        theme_lookup = {}
+        for n in G.nodes:
+            c = G.nodes[n].get("cluster", 0)
+            t = G.nodes[n].get("theme_name") or f"Cluster {c}"
+            theme_lookup.setdefault(c, str(t))
+        for c in clusters:
+            legend_handles.append(
+                mpatches.Patch(color=cluster_colors[c], label=theme_lookup.get(c, f"Cluster {c}"))
+            )
+        if legend_handles:
+            ax.legend(
+                handles=legend_handles,
+                title="Themes",
+                loc="best",
+                frameon=True,
+                fontsize=9,
+                title_fontsize=10,
+            )
+
+        ax.set_title(title, fontsize=16, pad=15, fontweight="bold")
+        ax.set_axis_off()
+        plt.tight_layout()
+
+        if save_path:
+            plt.savefig(save_path, dpi=300, bbox_inches="tight")
+            if save_path.endswith(".pdf"):
+                png_path = save_path[:-4] + ".png"
+                plt.savefig(png_path, dpi=200, bbox_inches="tight")
+        plt.close()
+        return fig
+
+    def plot_strategic_diagram(
+        self,
+        themes_df: pd.DataFrame,
+        save_path: Optional[str] = None,
+        title: str = "Thematic Strategic Diagram (Callon Centrality vs Density)",
+    ):
+        """
+        Plots the Callon strategic diagram: centrality (x) vs density (y) with
+        median crosshairs dividing the four thematic quadrants.
+        Handles empty themes_df gracefully.
+        """
+        import logging
+
+        logger = logging.getLogger(__name__)
+
+        required = {"centrality", "density"}
+        if themes_df is None or themes_df.empty or not required.issubset(set(themes_df.columns)):
+            logger.warning("Strategic diagram skipped: empty or invalid themes_df.")
+            return None
+
+        df = themes_df.dropna(subset=["centrality", "density"]).copy()
+        if df.empty:
+            logger.warning("Strategic diagram skipped: no rows with centrality/density.")
+            return None
+
+        quadrant_colors = {
+            "Motor": "#d62728",
+            "Basic": "#1f77b4",
+            "Niche": "#9467bd",
+            "Emerging/Declining": "#ff7f0e",
+        }
+        fallback_palette = ["#2ca02c", "#8c564b", "#e377c2", "#7f7f7f", "#bcbd22", "#17becf"]
+
+        def _quadrant_label(q) -> str:
+            q = str(q)
+            return q if q in quadrant_colors else "Emerging/Declining"
+
+        df["quadrant"] = df["quadrant"].apply(_quadrant_label) if "quadrant" in df.columns else "Emerging/Declining"
+
+        med_x = float(df["centrality"].median())
+        med_y = float(df["density"].median())
+
+        fig, ax = plt.subplots(figsize=(11, 8))
+
+        # Quadrant background shading
+        x_min, x_max = float(df["centrality"].min()), float(df["centrality"].max())
+        y_min, y_max = float(df["density"].min()), float(df["density"].max())
+        x_pad = (x_max - x_min) * 0.08 or 0.5
+        y_pad = (y_max - y_min) * 0.08 or 0.5
+        x_min, x_max = x_min - x_pad, x_max + x_pad
+        y_min, y_max = y_min - y_pad, y_max + y_pad
+
+        ax.axvspan(med_x, x_max, ymin=0.5, ymax=1.0, color="#d62728", alpha=0.05)
+        ax.axvspan(x_min, med_x, ymin=0.5, ymax=1.0, color="#9467bd", alpha=0.05)
+        ax.axvspan(med_x, x_max, ymin=0.0, ymax=0.5, color="#1f77b4", alpha=0.05)
+        ax.axvspan(x_min, med_x, ymin=0.0, ymax=0.5, color="#ff7f0e", alpha=0.05)
+
+        # Median crosshairs
+        ax.axvline(med_x, color="gray", linestyle="--", linewidth=1.2, alpha=0.8)
+        ax.axhline(med_y, color="gray", linestyle="--", linewidth=1.2, alpha=0.8)
+
+        # Quadrant corner labels
+        ax.text(x_max, y_max, "Motor Themes", ha="right", va="top", fontsize=11, fontweight="bold", color="#d62728", alpha=0.85)
+        ax.text(x_min, y_max, "Niche Themes", ha="left", va="top", fontsize=11, fontweight="bold", color="#9467bd", alpha=0.85)
+        ax.text(x_max, y_min, "Basic Themes", ha="right", va="bottom", fontsize=11, fontweight="bold", color="#1f77b4", alpha=0.85)
+        ax.text(x_min, y_min, "Emerging or Declining Themes", ha="left", va="bottom", fontsize=11, fontweight="bold", color="#ff7f0e", alpha=0.85)
+
+        # Bubbles: size by total_frequency (fallback to size), color by quadrant
+        size_col = "total_frequency" if "total_frequency" in df.columns else ("size" if "size" in df.columns else None)
+        if size_col:
+            sizes_raw = pd.to_numeric(df[size_col], errors="coerce").fillna(1.0)
+        else:
+            sizes_raw = pd.Series([1.0] * len(df))
+        max_s = float(sizes_raw.max()) if len(sizes_raw) else 1.0
+        bubble_sizes = pd.Series(
+            [(float(s) / max_s) * 2200 + 250 for s in sizes_raw], index=df.index
+        )
+
+        quadrants = list(dict.fromkeys(df["quadrant"].tolist()))
+        for i, q in enumerate(quadrants):
+            sub = df[df["quadrant"] == q]
+            color = quadrant_colors.get(q, fallback_palette[i % len(fallback_palette)])
+            ax.scatter(
+                sub["centrality"],
+                sub["density"],
+                s=bubble_sizes.loc[sub.index],
+                c=color,
+                alpha=0.75,
+                edgecolors="black",
+                linewidths=1.0,
+                label=q,
+                zorder=3,
+            )
+
+        # Annotate each bubble with the theme name
+        name_col = "theme_name" if "theme_name" in df.columns else None
+        for _, row in df.iterrows():
+            label = str(row[name_col]) if name_col and pd.notnull(row.get(name_col)) else f"Cluster {row.get('cluster', '')}"
+            ax.annotate(
+                label,
+                (float(row["centrality"]), float(row["density"])),
+                textcoords="offset points",
+                xytext=(0, 12),
+                ha="center",
+                fontsize=8.5,
+                fontweight="bold",
+                zorder=4,
+            )
+
+        ax.set_xlim(x_min, x_max)
+        ax.set_ylim(y_min, y_max)
+        ax.set_xlabel("Centrality (Callon)", fontsize=12, fontweight="bold")
+        ax.set_ylabel("Density", fontsize=12, fontweight="bold")
+        ax.set_title(title, fontsize=14, pad=15, fontweight="bold")
+        ax.grid(True, linestyle=":", alpha=0.4)
+        ax.legend(title="Quadrant", loc="best", frameon=True, fontsize=9)
+        plt.tight_layout()
+
+        if save_path:
+            plt.savefig(save_path, dpi=300, bbox_inches="tight")
+            if save_path.endswith(".pdf"):
+                png_path = save_path[:-4] + ".png"
+                plt.savefig(png_path, dpi=200, bbox_inches="tight")
+        plt.close()
+        return fig
+
     def plot_keywords_cagr(
         self, cagr_df: pd.DataFrame, top_n: int = 15, save_path: Optional[str] = None
     ):
@@ -1443,7 +1735,7 @@ class Visualization:
             plt.close()
         return plt.gcf()
 
-    def plot_forest(self, df: pd.DataFrame, meta_results: dict, effect_col=None, var_col="v_i", save_path: str = None):
+    def plot_forest(self, df: pd.DataFrame, meta_results: dict, effect_col=None, var_col="v_i", save_path: str = None, *, effect_label="Standardized Effect Size (d)"):
         """Generates a Forest Plot for meta-analysis results."""
         if df.empty:
             return None
@@ -1484,14 +1776,16 @@ class Visualization:
         ax.set_yticks(y_pos)
 
         # Add labels
-        if 'Authors' in df.columns and 'Year' in df.columns:
+        if "study_id" in df.columns:
+            labels = df["study_id"].astype(str).tolist()
+        elif 'Authors' in df.columns and 'Year' in df.columns:
             labels = [f"{str(row.get('Authors', '')).split(';')[0]} ({str(row.get('Year', '')).replace('.0','')})" for _, row in df.iterrows()]
         else:
             labels = [f"Study {i+1}" for i in range(len(df))]
 
         ax.set_yticklabels(labels)
         ax.invert_yaxis()  # top-to-bottom
-        ax.set_xlabel('Standardized Effect Size (d)')
+        ax.set_xlabel(effect_label)
         ax.set_title('Meta-Analysis Forest Plot')
 
         plt.tight_layout()
@@ -1508,7 +1802,9 @@ class Visualization:
         effect_col: Optional[str] = None,
         var_col: str = "v_i",
         show_contours: bool = True,
-        save_path: Optional[str] = None
+        save_path: Optional[str] = None,
+        *,
+        effect_label: str = "Standardized Effect Size (d)",
     ):
         """
         Generates a Contour-Enhanced Funnel Plot for publication bias evaluation.
@@ -1570,7 +1866,7 @@ class Visualization:
             ax.scatter(effects[imp_mask], se[imp_mask], color='#ff7f0e', s=55, marker='D', alpha=0.9, edgecolors='black', label='Imputed Studies (Trim & Fill)', zorder=5)
 
         ax.set_ylim(max_se, 0)  # Invert y-axis
-        ax.set_xlabel('Standardized Effect Size (d)', fontsize=11, fontweight='bold')
+        ax.set_xlabel(effect_label, fontsize=11, fontweight='bold')
         ax.set_ylabel('Standard Error (SE)', fontsize=11, fontweight='bold')
         ax.set_title('Contour-Enhanced Funnel Plot', fontsize=13, fontweight='bold', pad=15)
         ax.legend(loc='upper right', fontsize=9, framealpha=0.9)
@@ -1869,4 +2165,51 @@ class Visualization:
             plt.close()
         return fig
 
+    def plot_author_cocitation_network(self, aca_result, save_path: str = None, top_n: int = 50, title: str = "Author Co-Citation Network"):
+        """Plot author co-citation network from an AuthorCoCitationResult."""
+        from src.core.author_cocitation import plot_author_cocitation_network
+        return plot_author_cocitation_network(aca_result, save_path=save_path, top_n=top_n, title=title)
 
+    def plot_keyword_thematic_evolution(self, evolution_result, save_path: str = None, title: str = "Keyword Thematic Evolution"):
+        """Plot keyword thematic evolution across time slices from a ThematicEvolutionResult."""
+        from src.core.thematic_evolution import plot_keyword_thematic_evolution
+        return plot_keyword_thematic_evolution(evolution_result, save_path=save_path, title=title)
+
+    def plot_historiograph(self, historio_result, save_path: str = None, title: str = "Historiographic Direct Citation Network"):
+        """Plot Garfield's historiograph direct-citation backbone from a HistoriographResult."""
+        from src.core.historiograph import plot_historiograph
+        return plot_historiograph(historio_result, save_path=save_path, title=title)
+
+    def plot_rpys(self, rpys_result, save_path: str = None, title: str = "Reference Publication Year Spectroscopy (RPYS)"):
+        """Plot RPYS reference counts and 5-year median deviation."""
+        from src.core.rpys import plot_rpys
+        return plot_rpys(rpys_result, save_path=save_path, title=title)
+
+    def plot_three_field_sankey(self, three_field_result, save_path: str = None, title: str = "Three-Field Plot"):
+        """Plot 3-column Sankey diagram from a ThreeFieldResult."""
+        from src.core.three_field import plot_three_field_sankey
+        return plot_three_field_sankey(three_field_result, save_path=save_path, title=title)
+
+    def plot_bradford_law(self, bradford_result, save_path: str = None):
+        """Plot Bradford's Law of Scattering curve with Zone 1/2/3 shading."""
+        from src.core.scientometrics import plot_bradford_law
+        return plot_bradford_law(bradford_result, save_path=save_path)
+
+    def plot_lotka_law(self, lotka_result, save_path: str = None):
+        """Plot Lotka's Law observed vs theoretical author productivity."""
+        from src.core.scientometrics import plot_lotka_law
+        return plot_lotka_law(lotka_result, save_path=save_path)
+
+    def plot_source_cocitation_network(self, source_cocit_result, save_path: str = None, top_n: int = 40):
+        """Plot journal/source co-citation network."""
+        from src.core.scientometrics import plot_source_cocitation_network
+        return plot_source_cocitation_network(source_cocit_result, save_path=save_path, top_n=top_n)
+
+    def plot_aggregated_coupling_network(self, agg_result, save_path: str = None, top_n: int = 50, title: str = None):
+        """Plot aggregated bibliographic coupling network (author/source/country)."""
+        from src.core.aggregated_coupling import plot_aggregated_coupling_network
+        return plot_aggregated_coupling_network(agg_result, save_path=save_path, top_n=top_n, title=title)
+
+
+# Backwards-compatible alias: the co-word visualization API refers to this class as Visualizer.
+Visualizer = Visualization

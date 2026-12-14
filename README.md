@@ -154,6 +154,8 @@ OpenSciencePipe serves two distinct scholarly use cases: individual researchers 
 
 Designed for scientists, PhD candidates, and review authors needing rigorous, reproducible science mapping and evidence synthesis:
 
+For the implemented mapping methods and a scoped proposal for the next method integration, see [Science Mapping Methods and Integration Brief](docs/SCIENCE_MAPPING_METHODS_AND_INTEGRATION.md).
+
 | Research Workflow | CLI Flag | Capabilities & Deliverables |
 | :--- | :--- | :--- |
 | **Macro Science Mapping** | `--mode biblio` | GPU-accelerated Louvain community graphs (`cuGraph`), PageRank centrality, Sentence-BERT NLP with HDBSCAN noise isolation (Topic $-1$), and camera-ready IEEEtran/Elsevier paper scaffold (`paper_scaffold.pdf`). |
@@ -212,6 +214,15 @@ python run_local.py
 
 - **Frontend Dashboard:** [http://localhost:3000](http://localhost:3000)
 - **Interactive OpenAPI Documentation:** [http://localhost:8000/docs](http://localhost:8000/docs)
+
+Under **Search & Collect**, open **Plan a review** to get a suggested workflow from your goal, evidence and comparison design. The planner uses the query, year range and per-source limit already entered on the dashboard. Download a run configuration for a supported workflow, or save a planning note while you refine the review design.
+
+```bash
+uv run biblio-pipeline --config review_run_config.json
+```
+
+For systematic screening, add a `criteria_file` to the downloaded configuration before running. For quantitative synthesis preparation, the configuration stops at a candidate effect sheet for human review. The planner is inspired by the [Right Review guidance](https://rightreview.knowledgetranslation.net/site/about).
+
 
 ---
 
@@ -368,27 +379,99 @@ uv run biblio-pipeline --config author_a/run_config.json --fetch-missing --outpu
 uv run biblio-pipeline --config author_a/run_config.json --sources web_of_science,scopus --merge-file author_a/data/publication_dataset.csv --output outputs/combined
 ```
 
+### Choose topic granularity
+
+The initial BERTopic clustering uses a minimum cluster size of ten by default. To explore smaller themes on the same saved corpus:
+
+```bash
+uv run biblio-pipeline --file corpus.csv --stages nlp --topic-min-cluster-size 3 --output outputs/topics_size3
+uv run biblio-pipeline --config outputs/topics_size3/run_config.json --output outputs/topics_size3_replay
+```
+
+The run configuration records the minimum cluster size. HDBSCAN's effective `min_samples` follows that size because the pipeline leaves it unset. The `--subcluster-threshold` flag separately controls when to split oversized topics after the initial fit.
+
+### Measure co-citation graph reduction
+
+```bash
+uv run biblio-pipeline --file corpus.csv --stages cocitation --cocitation-min-weights 1,2,5,10 --output outputs/cocitation_sweep
+```
+
+This saves the full graph to `network_cocitations.csv` and the summary to `cocitation_thresholds.csv`. Each cutoff is inclusive. The summary records the retained edges, active references, connected components, largest component size, and percentage of active references in that component. Replay uses the same cutoffs from `run_config.json`.
+
+### Pool a reviewed effect-size sheet
+
+To prepare a review sheet from bibliographic records, run:
+
+```bash
+uv run biblio-pipeline --mode meta --meta-review-only --file corpus.csv --output outputs/meta_candidates
+```
+
+Open `meta_effects_for_review.csv` and check eligibility and candidate values against the source papers. The extractor suggestions are kept in separate columns, and the final effect, variance, measure, and source location fields start blank. Keep the eligible studies and complete the final fields before pooling.
+
+After checking candidate effects against the source studies, save one independent estimate per study in a CSV with `study_id`, `effect`, `variance`, and `effect_measure`. Record the sampling variance, which is the square of the standard error. Use one measure throughout: `smd`, `mean_difference`, `log_rr`, `log_or`, or `fisher_z`. Supply log ratios for the two ratio measures. Keep source locations, reviewer notes, and other provenance in additional columns.
+
+```bash
+uv run biblio-pipeline --meta-effects-file reviewed_effects.csv --output outputs/reviewed_meta
+uv run biblio-pipeline --config outputs/reviewed_meta/run_config.json --output outputs/reviewed_meta_replay
+```
+
+This local-file workflow validates IDs, effects, and variances, then writes pooled results, forest and funnel plots, and `data/meta_analysis_study_inputs.csv` with the supplied provenance and calculated weights. It skips PDF retrieval and extraction. Checking eligibility, effect direction, input independence, and source accuracy remains part of study review.
+
 ### Reproducing the Paper 4 Tables
 
-Download the replication ZIP from the [v1.1.1 archive](https://doi.org/10.5281/zenodo.24322866). From the repository root, restore only the benchmark corpora and saved outputs.
+The [v1.1.1 archive](https://doi.org/10.5281/zenodo.24322866) supplies the frozen corpus CSVs and archived topic exports. When using a separate source checkout, restore these inputs from the repository root:
 
 ```bash
 unzip -n /path/to/opensciencepipe_qss_replication_v1.1.1.zip 'data/collected_*.csv' 'outputs/*'
-make tables
 ```
 
-`make tables` renders the revised thematic comparison and sensitivity tables from the saved five-seed results and installs the full-graph Louvain table. The archive topic exports remain available for the seed-42 comparison.
-
-To rerun the six shared-input thematic comparisons, install the pipeline dependencies and make the `all-MiniLM-L6-v2` model available locally or through Hugging Face. Then run:
+The Paper 4 thematic replication bundle includes the six required corpus CSVs and six archived topic exports alongside the revised evaluator, saved results, generated tables, and manuscript. From the bundle root, run `make tables` to regenerate the tables from the saved results. To rerun both BERTopic minimum cluster sizes (10 and 3) and the LDA comparisons for seeds 42–46, install the pipeline dependencies and make the `all-MiniLM-L6-v2` model available:
 
 ```bash
-uv run python scripts/evaluate_stability_and_disambiguation.py --task stability
-make tables
+uv run python scripts/evaluate_stability_and_disambiguation.py --task stability --output /tmp/paper4-thematic-rerun.json
+python3 scripts/render_thematic_seed_tables.py --input /tmp/paper4-thematic-rerun.json --output-dir /tmp/paper4-thematic-tables
 ```
 
-The optional `--check-archive` flag fails if seed 42 differs from the archived topic exports. The revised paper reports the new shared-input runs and records those differences in the JSON.
+The optional `--check-archive` flag fails if seed 42 differs from the older topic exports. The article reports the new shared-input runs and records the differences in the saved JSON.
 
 The older replication ZIP does not contain the 57,601-record B09 corpus. Restore the frozen `paper3_clean_corpus.csv` separately or pass its archived gzip CSV to `--corpus`. The [Louvain benchmark](scripts/run_b09_full_graph_benchmark.py) uses `igraph==1.0.0` plus cuDF, cuGraph, and CuPy for the GPU comparison. To collect CPU-only results, pass `--cpu-only --json /tmp/b09_cpu.json --table /tmp/b09_cpu.tex`. The [co-citation benchmark](scripts/run_b09_cocitation_benchmark.py) uses SciPy for the CPU paths and CuPy for the GPU pilot.
+
+---
+
+## Science Mapping Suite & Cross-Platform Quickstart
+
+### Plug-and-Play Install (Linux, Windows, macOS)
+OpenSciencePipe installs cleanly with [`uv`](https://docs.astral.sh/uv/) and automatically uses the CPU sparse (`scipy.sparse` + NetworkX) backend when RAPIDS `cuGraph` is not present:
+
+```bash
+git clone https://github.com/JohnGF/OpenSciencePipe.git
+cd OpenSciencePipe
+uv sync
+
+# Run science-mapping stages on a local CSV (tested on Linux & Windows 11)
+uv run biblio-pipeline --file your_corpus.csv --output outputs/run_1 \
+  --stages coword,thematic_evolution,author_cocitation,historiograph,rpys,three_field,scientometrics,aggregated_coupling
+```
+
+For large corpora (50k–250k+ papers) with an NVIDIA GPU, launch the RAPIDS `cuGraph` container (`bash scripts/start_dev_container.sh`) and run via `podman exec biblio-dev python ...`.
+
+### Included Science-Mapping Methods
+- **Co-Word Mapping & Callon Strategic Diagram** (`--coword-min-freq`, `--coword-norm`): `association_strength`, `salton_cosine`, `jaccard`, `equivalence_index`, Louvain clustering, and 4-quadrant Callon centrality/density classification (`src/core/coword.py`).
+- **Keyword Thematic Evolution Across Time Slices** (`--evolution-periods`): Cobo inclusion index & Jaccard transitions tracking `persisting`, `split`, `merge`, `emerged`, and `disappeared` themes (`src/core/thematic_evolution.py`).
+- **Author & Source Co-Citation Analysis** (`--aca-min-citations`): scholar- and journal-level co-citation networks (`src/core/author_cocitation.py`, `src/core/scientometrics.py`).
+- **Historiographic Citation Paths** (`--historiograph-top-n`): chronological `cited -> citing` DAG with Hummon–Doreian Search Path Count (SPC) main-path extraction (`src/core/historiograph.py`).
+- **RPYS, Bradford's Law, Lotka's Law & Author Impact (`h`/`g`/`m`-index, dominance)** (`src/core/rpys.py`, `src/core/scientometrics.py`).
+- **Three-Field Sankey Plot & Aggregated Bibliographic Coupling** (`--three-field-top-n`, `--agg-coupling-entity {source,author,country}`): (`src/core/three_field.py`, `src/core/aggregated_coupling.py`).
+
+### Scale & Tool Benchmarks
+- **10k–250k Paper Scale Benchmark** (CPU NetworkX vs. SciPy CSR vs. `cuGraph` GPU):
+  ```bash
+  podman exec biblio-dev python scripts/benchmark_scale_gpu.py --sizes 10000,50000,100000,250000 --mode both
+  ```
+- **Head-to-Head Clustering Parity vs. VOSviewer** (requires `VOSviewer.jar` in `tools/vosviewer/`):
+  ```bash
+  uv run python scripts/benchmark_vs_vosviewer.py --sizes 10000,50000,100000,250000
+  ```
 
 ---
 

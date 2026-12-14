@@ -121,3 +121,4 @@ temp/
 *.sqlite
 zenodo_upload_*/
 .scratch/
+tools/
