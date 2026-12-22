@@ -114,8 +114,10 @@ def eval_zenodo_llm_testing():
     X = vec.fit_transform(docs)
     vocab = np.array(vec.get_feature_names_out())
 
+    gt_bt_labels = df.loc[bt_mask, "Cluster_bibliometrix"].values
+
     def _run_lda(k_lda: int):
-        tds, aris, nmis = [], [], []
+        tds, aris, nmis, aris_no, nmis_no = [], [], [], [], []
         for seed in range(42, 47):
             lda = LatentDirichletAllocation(n_components=k_lda, random_state=seed, max_iter=20, learning_method="batch")
             pred = lda.fit_transform(X).argmax(axis=1)
@@ -123,10 +125,18 @@ def eval_zenodo_llm_testing():
             tds.append(len(set(words)) / (k_lda * 10))
             aris.append(adjusted_rand_score(gt_labels, pred[gt_mask]))
             nmis.append(normalized_mutual_info_score(gt_labels, pred[gt_mask]))
-        return float(np.mean(tds)), float(np.mean(aris)), float(np.mean(nmis))
+            aris_no.append(adjusted_rand_score(gt_bt_labels, pred[bt_mask]))
+            nmis_no.append(normalized_mutual_info_score(gt_bt_labels, pred[bt_mask]))
+        return (
+            float(np.mean(tds)),
+            float(np.mean(aris)),
+            float(np.mean(nmis)),
+            float(np.mean(aris_no)),
+            float(np.mean(nmis_no)),
+        )
 
-    td_lda, ari_lda, nmi_lda = _run_lda(len(valid_topics))
-    td_lda4, ari_lda4, nmi_lda4 = _run_lda(4)
+    td_lda, ari_lda, nmi_lda, ari_lda_no, nmi_lda_no = _run_lda(len(valid_topics))
+    td_lda4, ari_lda4, nmi_lda4, ari_lda4_no, nmi_lda4_no = _run_lda(4)
 
     return {
         "n": len(df),
@@ -138,9 +148,13 @@ def eval_zenodo_llm_testing():
         "td_lda": td_lda,
         "ari_lda": ari_lda,
         "nmi_lda": nmi_lda,
+        "ari_lda_non_outlier": ari_lda_no,
+        "nmi_lda_non_outlier": nmi_lda_no,
         "td_lda4": td_lda4,
         "ari_lda4": ari_lda4,
         "nmi_lda4": nmi_lda4,
+        "ari_lda4_non_outlier": ari_lda4_no,
+        "nmi_lda4_non_outlier": nmi_lda4_no,
     }
 
 
