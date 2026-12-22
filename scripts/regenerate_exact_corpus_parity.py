@@ -53,8 +53,15 @@ def eval_b14():
     }
 
 
+def _local_or_zenodo(doi: str, filename_hint: str, dest_dir: str = "data/exact_corpora") -> str:
+    local_path = os.path.join(dest_dir, filename_hint)
+    if os.path.exists(local_path):
+        return local_path
+    return fetch_zenodo_dataset(doi, dest_dir=dest_dir, filename_hint=filename_hint)
+
+
 def eval_zenodo_climate_ed():
-    csv_path = fetch_zenodo_dataset("10.5281/zenodo.24269215", dest_dir="data/exact_corpora", filename_hint="Meta data of 323 articles.csv")
+    csv_path = _local_or_zenodo("10.5281/zenodo.24269215", "Meta data of 323 articles.csv")
     base_dir = os.path.dirname(csv_path)
     df = pd.read_csv(csv_path)
     gt_auth = pd.read_excel(os.path.join(base_dir, "Most_Relevant_Authors_bibliometrix_2026-10-18.xlsx"), header=1)
@@ -80,7 +87,7 @@ def eval_zenodo_climate_ed():
 
 
 def eval_zenodo_llm_testing():
-    csv_path = fetch_zenodo_dataset("10.5281/zenodo.24295745", dest_dir="data/exact_corpora", filename_hint="A1_estudios_incluidos_P1-P1032.csv")
+    csv_path = _local_or_zenodo("10.5281/zenodo.24295745", "A1_estudios_incluidos_P1-P1032.csv")
     df = pd.read_csv(csv_path)
     docs = (df["Title"].fillna("") + ". " + df["Author Keywords"].fillna("") + "; " + df["Index Keywords"].fillna("")).tolist()
 

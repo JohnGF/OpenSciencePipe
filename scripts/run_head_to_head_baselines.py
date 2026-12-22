@@ -282,43 +282,15 @@ def main():
         "\\centering",
         "\\scriptsize",
         "\\renewcommand{\\arraystretch}{0.90}",
-        "\\caption{Head-to-Head Baseline Comparison: Thematic Cluster Recovery (Classical LDA vs.\\ OpenSciencePipe) and CPU Graph Partitioning}",
+        "\\caption{Unweighted Louvain on exported co-authorship graphs}",
         "\\label{tab:baseline_thematic_graph}",
         "\\resizebox{\\textwidth}{!}{%",
         "\\begin{tabular}{l c c ccc ccc}",
-        "\\hline",
-        "\\multicolumn{9}{l}{\\textbf{Panel A: Thematic Cluster Recovery on Verified Ground-Truth Benchmarks (5-Seed LDA at $K = K_{\\text{pub}}$, Hungarian $\\tau = 0.10$)}} \\\\",
-        "\\hline",
-        "& & & \\multicolumn{3}{c}{\\textbf{Classical LDA (Blei et al., 2003)}} & \\multicolumn{3}{c}{\\textbf{OpenSciencePipe (BERTopic + HDBSCAN)}} \\\\",
-        "\\cline{4-6} \\cline{7-9}",
-        "\\textbf{Benchmark Investigation} & \\textbf{Docs ($N_{\\text{all}}$)} & \\textbf{$K_{\\text{pub}}$} & \\textbf{Rec. (All)} & \\textbf{Rec. (Matched-$N$)} & \\textbf{TD} & \\textbf{Recovered} & \\textbf{TD} & \\textbf{Outliers} \\\\",
-        "\\hline",
-    ]
-    for r in panel_a:
-        lines.append(
-            f"{r['name']} & {r['docs_abs']} & {r['k_pub']} & "
-            f"{r['lda_all_mean']:.1f}/{r['k_pub']} ({100*r['lda_all_mean']/r['k_pub']:.1f}\\%) & "
-            f"{r['lda_match_mean']:.1f}/{r['k_pub']} ({100*r['lda_match_mean']/r['k_pub']:.1f}\\%) & "
-            f"{r['lda_td']:.2f} & "
-            f"\\textbf{{{r['osp_rec']}/{r['k_pub']} ({100*r['osp_rec']/r['k_pub']:.1f}\\%)}} & "
-            f"\\textbf{{{r['osp_td']:.2f}}} & {r['osp_out']:.1f}\\% \\\\"
-        )
-    lines.extend([
-        "\\hline",
-        (
-            f"\\textbf{{Total / Summary Mean}} & \\textbf{{{total_docs:,}}} & \\textbf{{{total_k}}} & "
-            f"\\textbf{{{total_lda_all:.1f}/{total_k} ({100*total_lda_all/total_k:.1f}\\%)}} & "
-            f"\\textbf{{{total_lda_match:.1f}/{total_k} ({100*total_lda_match/total_k:.1f}\\%)}} & "
-            f"\\textbf{{{mean_lda_td:.2f}}} & "
-            f"\\textbf{{{total_osp}/{total_k} ({100*total_osp/total_k:.1f}\\%)}} & "
-            f"\\textbf{{{mean_osp_td:.2f}}} & \\textbf{{{mean_osp_out:.1f}\\%}} \\\\"
-        ),
-        "\\hline",
-        "\\multicolumn{9}{l}{\\textbf{Panel B: Co-Authorship Graph Partitioning (NetworkX CPU vs.\\ RAPIDS cuGraph GPU Louvain)}} \\\\",
+        "",
         "\\hline",
         "\\textbf{Corpus} & \\textbf{Nodes} & \\textbf{Edges} & \\textbf{Comms} & \\textbf{$Q_{\\text{CPU}}$} & \\textbf{$Q_{\\text{GPU}}$} & \\textbf{NMI} & \\textbf{CPU (NetworkX)} & \\textbf{GPU (cuGraph)} \\\\",
         "\\hline",
-    ])
+    ]
     for g in panel_b:
         if g["has_cugraph"] and g["q_gpu"] is not None:
             lines.append(
@@ -335,18 +307,16 @@ def main():
         "\\end{tabular}%",
         "}",
         (
-            f"\\vspace{{2pt}}\\par\\raggedright\\scriptsize\\textit{{Note:}} Panel~A evaluates scikit-learn \\texttt{{LatentDirichletAllocation}} "
-            f"(English stop words, 1--2-grams, \\texttt{{min\\_df=2}}, 20 batch iterations, seeds 42--46) on both all non-empty abstract documents and "
-            f"matched non-outlier document counts against OpenSciencePipe using one-to-one Hungarian matching at Jaccard threshold $\\tau = 0.10$ "
-            f"(exact McNemar test between OpenSciencePipe and seed-42 LDA: $b={mb}, c={mc}, p={mp:.4f}$). "
-            f"Panel~B reports unweighted Louvain on exported \\texttt{{network\\_edges.csv}} graphs. "
-            f"The weighted full-graph B09 comparison uses a separate protocol (Table~\\ref{{tab:b09-scalability}})."
+            "\\vspace{2pt}\\par\\raggedright\\scriptsize\\textit{Note.} "
+            "The weighted full B09 graph uses a separate timing protocol (Table~\\ref{tab:b09-scalability}).\\par"
         ),
         "\\end{table*}",
     ])
-    with open(out_tex, "w", encoding="utf-8") as f:
-        f.write("\n".join(lines) + "\n")
-    print(f"Wrote {out_tex}")
+    content = "\n".join(lines) + "\n"
+    for target in (out_tex, "tables/tab_baseline_thematic_graph.tex"):
+        with open(target, "w", encoding="utf-8") as f:
+            f.write(content)
+        print(f"Wrote {target}")
 
 
 if __name__ == "__main__":
