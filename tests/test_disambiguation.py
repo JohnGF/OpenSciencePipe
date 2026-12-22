@@ -53,3 +53,24 @@ def test_dataset_disambiguation_homonyms():
     # Wang, Y. from MIT should be distinguished from Wang, Y. from Oxford
     assert "MIT" in dis_row0 or "Wang, Y." in dis_row0
     assert "Oxford" in dis_row1 or "Wang, Y." in dis_row1
+
+
+def test_same_institution_coauthor_component_split():
+    dis = AuthorDisambiguator()
+    df = pd.DataFrame([
+        # Group 1 at Tsinghua (shares Zhang, Q. transitively across papers 0 and 1)
+        {"Title": "P1", "Authors": "Wang, Wei; Li, Ming; Zhang, Qiang", "Affiliations": "Tsinghua University"},
+        {"Title": "P2", "Authors": "Wang, Wei; Zhang, Qiang; Zhao, Rui", "Affiliations": "Tsinghua University"},
+        # Group 2 at Tsinghua (disjoint co-authors)
+        {"Title": "P3", "Authors": "Wang, Wei; Chen, Hao; Liu, Xin", "Affiliations": "Tsinghua University"},
+    ])
+    df_out, _ = dis.disambiguate_dataset(df)
+    w0 = df_out["Disambiguated Authors"].iloc[0].split(";")[0].strip()
+    w1 = df_out["Disambiguated Authors"].iloc[1].split(";")[0].strip()
+    w2 = df_out["Disambiguated Authors"].iloc[2].split(";")[0].strip()
+
+    # Papers 0 and 1 share co-author Zhang, Qiang -> same disambiguated Wang, Wei
+    assert w0 == w1
+    # Paper 2 has disjoint co-authors at the same institution -> split into a distinct ID
+    assert w0 != w2
+    assert "Tsinghua University" in w0 and "Tsinghua University" in w2

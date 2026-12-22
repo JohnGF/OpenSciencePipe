@@ -188,13 +188,60 @@ class AuthorDisambiguator:
                     if co != base:
                         author_profiles[base]["coauthors"][co] += 1
 
-        # Step 2: Build disambiguated keys for each author occurrence
+        # Step 2: Within each (base_name, short_affil) bucket without an explicit ID,
+        # split disconnected co-author components to separate same-institution homonyms.
+        bucket_occurrences: Dict[Tuple[str, str], List[Tuple[int, int, set]]] = defaultdict(list)
+        for p_idx, pairs in enumerate(all_paper_pairs):
+            paper_coauthors = {p["author_base_name"] for p in pairs if p["author_base_name"]}
+            for a_idx, p in enumerate(pairs):
+                base = p["author_base_name"]
+                if not base or p["author_id"]:
+                    continue
+                short_affil = p["affiliation"].split(",")[0].strip() if p["affiliation"] else ""
+                co_set = paper_coauthors - {base}
+                bucket_occurrences[(base, short_affil)].append((p_idx, a_idx, co_set))
+
+        occ_component_label: Dict[Tuple[int, int], str] = {}
+        for (base, short_affil), occs in bucket_occurrences.items():
+            n = len(occs)
+            if n <= 1:
+                continue
+            parent = list(range(n))
+
+            def find(x: int) -> int:
+                while parent[x] != x:
+                    parent[x] = parent[parent[x]]
+                    x = parent[x]
+                return x
+
+            for i in range(n):
+                if not occs[i][2]:
+                    continue
+                for j in range(i + 1, n):
+                    if occs[j][2] and (occs[i][2] & occs[j][2]):
+                        ri, rj = find(i), find(j)
+                        if ri != rj:
+                            parent[rj] = ri
+
+            # Only split when there are >= 2 distinct non-solo co-author components
+            non_solo_roots = {find(i) for i in range(n) if occs[i][2]}
+            if len(non_solo_roots) < 2:
+                continue
+
+            root_to_num: Dict[int, int] = {}
+            for i, (p_idx, a_idx, _) in enumerate(occs):
+                r = find(i)
+                if r not in root_to_num:
+                    root_to_num[r] = len(root_to_num) + 1
+                occ_component_label[(p_idx, a_idx)] = f"#{root_to_num[r]}"
+
+        # Step 3: Build disambiguated keys for each author occurrence
         disambiguated_authors_col = []
         author_mapping = {}
 
-        for pairs in all_paper_pairs:
+        for p_idx, pairs in enumerate(all_paper_pairs):
             dis_names = []
-            for p in pairs:
+            for a_idx, p in enumerate(pairs):
                 base = p["author_base_name"]
                 if not base:
                     continue
@@ -209,11 +256,15 @@ class AuthorDisambiguator:
                     # Check if base name is ambiguous (associated with multiple distinct institutions across corpus)
                     prof = author_profiles.get(base, {})
                     inst_counts = prof.get("institutions", {})
+                    comp_suffix = occ_component_label.get((p_idx, a_idx), "")
+                    short_affil = affil.split(",")[0].strip() if affil else ""
 
-                    if len(inst_counts) > 1 and affil:
-                        # Shorten affiliation for concise clean label (e.g. "Stanford Univ" or first institution token)
-                        short_affil = affil.split(",")[0].strip()
-                        dis_id = f"{base} [{short_affil}]"
+                    if len(inst_counts) > 1 and short_affil:
+                        label = f"{short_affil} {comp_suffix}".strip()
+                        dis_id = f"{base} [{label}]"
+                    elif comp_suffix:
+                        label = f"{short_affil} {comp_suffix}".strip() if short_affil else comp_suffix
+                        dis_id = f"{base} [{label}]"
                     else:
                         dis_id = base
 

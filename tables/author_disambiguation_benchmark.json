@@ -1,0 +1,70 @@
+{
+  "orcid_150_general": {
+    "name_only": {
+      "papers": 150,
+      "occurrences": 291,
+      "unique_orcids": 255,
+      "predicted_ids": 256,
+      "split_count": 1,
+      "split_pct": 0.39,
+      "merge_count": 0,
+      "merge_pct": 0.0,
+      "precision": 1.0,
+      "recall": 0.9811,
+      "f1": 0.9905,
+      "tp": 52,
+      "fp": 0,
+      "fn": 1
+    },
+    "author_disambiguator": {
+      "papers": 150,
+      "occurrences": 291,
+      "unique_orcids": 255,
+      "predicted_ids": 263,
+      "split_count": 6,
+      "split_pct": 2.35,
+      "merge_count": 0,
+      "merge_pct": 0.0,
+      "precision": 1.0,
+      "recall": 0.7736,
+      "f1": 0.8723,
+      "tp": 41,
+      "fp": 0,
+      "fn": 12
+    }
+  },
+  "orcid_400_cn": {
+    "name_only": {
+      "papers": 400,
+      "occurrences": 7070,
+      "unique_orcids": 5958,
+      "predicted_ids": 5825,
+      "split_count": 6,
+      "split_pct": 0.1,
+      "merge_count": 111,
+      "merge_pct": 1.91,
+      "precision": 0.8588,
+      "recall": 0.993,
+      "f1": 0.921,
+      "tp": 1417,
+      "fp": 233,
+      "fn": 10
+    },
+    "author_disambiguator": {
+      "papers": 400,
+      "occurrences": 7070,
+      "unique_orcids": 5958,
+      "predicted_ids": 6306,
+      "split_count": 348,
+      "split_pct": 5.84,
+      "merge_count": 34,
+      "merge_pct": 0.54,
+      "precision": 0.9548,
+      "recall": 0.6076,
+      "f1": 0.7426,
+      "tp": 867,
+      "fp": 41,
+      "fn": 560
+    }
+  }
+}

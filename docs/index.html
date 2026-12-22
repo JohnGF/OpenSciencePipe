@@ -1,0 +1,1226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpenSciencePipe — Automated Bibliometric Science Mapping</title>
+  <meta name="description" content="Download and run OpenSciencePipe to turn any research query into science maps, LaTeX tables, and a reproducible paper scaffold." />
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f6f8fa;
+      --surface-2: #eef2f6;
+      --border: #d0d7de;
+      --border-strong: #afb8c1;
+      --text: #1f2328;
+      --muted: #59636e;
+      --accent: #0969da;
+      --accent-hover: #0550ae;
+      --accent-soft: #ddf4ff;
+      --green: #1a7f37;
+      --green-soft: #dafbe1;
+      --amber: #9a6700;
+      --amber-soft: #fff8c5;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, "Liberation Mono", monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 15px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code, pre { font-family: var(--mono); }
+
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 20px 72px;
+    }
+
+    /* Header */
+    header {
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+    .nav {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+    .brand {
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .brand-mark {
+      width: 12px;
+      height: 12px;
+      background: var(--accent);
+      border-radius: 2px;
+      display: inline-block;
+    }
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 18px;
+      font-size: 14px;
+    }
+    .nav-links a { color: var(--muted); font-weight: 500; }
+    .nav-links a:hover { color: var(--text); text-decoration: none; }
+    .nav-btn {
+      background: var(--accent);
+      color: #ffffff !important;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-weight: 600 !important;
+    }
+    .nav-btn:hover { background: var(--accent-hover); }
+
+    /* Hero */
+    .hero {
+      padding: 40px 0 32px;
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 32px;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+    }
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr; padding: 28px 0; }
+    }
+    .hero-meta {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 10px;
+      font-family: var(--mono);
+    }
+    h1 {
+      margin: 0 0 16px;
+      font-size: clamp(28px, 3.8vw, 40px);
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    /* ABT Narrative */
+    .abt {
+      border-left: 3px solid var(--accent);
+      padding-left: 16px;
+      margin: 0 0 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 14.5px;
+      color: var(--text);
+    }
+    .abt p { margin: 0; }
+    .abt strong {
+      font-family: var(--mono);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+      margin-right: 6px;
+    }
+    .abt p.but strong { color: var(--amber); }
+    .abt p.there strong { color: var(--green); }
+
+    .cta-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+      font-size: 14px;
+      padding: 10px 18px;
+      border-radius: 6px;
+      border: 1px solid var(--accent);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .btn-primary:hover { background: var(--accent-hover); text-decoration: none; }
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 14px;
+      padding: 10px 16px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .btn-secondary:hover { background: var(--surface-2); border-color: var(--border-strong); text-decoration: none; }
+
+    .hero-links {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .hero-shot {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--surface);
+      box-shadow: 0 4px 16px rgba(31, 35, 40, 0.06);
+      cursor: zoom-in;
+    }
+    .hero-shot img { display: block; width: 100%; height: auto; }
+    .shot-cap {
+      padding: 8px 12px;
+      font-size: 12px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* Section Headings */
+    section { padding: 36px 0; border-bottom: 1px solid var(--border); }
+    section:last-of-type { border-bottom: none; }
+    .sec-head {
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+    }
+    .sec-head h2 { margin: 0; font-size: 22px; letter-spacing: -0.01em; }
+    .sec-head p { margin: 0; color: var(--muted); font-size: 14px; }
+
+    /* Easy Install Box */
+    .install-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      overflow: hidden;
+    }
+    .install-top {
+      padding: 18px 20px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+    .install-top h3 { margin: 0 0 4px; font-size: 16px; }
+    .install-top p { margin: 0; font-size: 13.5px; color: var(--muted); }
+    .os-tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-2);
+      padding: 0 12px;
+      gap: 4px;
+    }
+    .os-tab {
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 10px 14px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+    }
+    .os-tab.active {
+      color: var(--text);
+      border-bottom-color: var(--accent);
+    }
+    .os-panel { display: none; padding: 20px; }
+    .os-panel.active { display: block; }
+    .step-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+    .step-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 14px;
+    }
+    .step-label {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+    .step-item h4 { margin: 0 0 6px; font-size: 14px; }
+    .step-item p { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
+
+    .code-row {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 9px 10px;
+    }
+    .code-row pre {
+      margin: 0;
+      font-size: 12px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      padding-right: 54px;
+      color: var(--text);
+    }
+    .copy-btn {
+      position: absolute;
+      top: 7px;
+      right: 7px;
+      font-family: var(--sans);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .copy-btn:hover { border-color: var(--border-strong); background: var(--surface-2); }
+    .copy-btn.copied { border-color: var(--green); color: var(--green); background: var(--green-soft); }
+
+    .key-note {
+      margin-top: 14px;
+      padding: 10px 14px;
+      border: 1px solid #d4a72c;
+      background: var(--amber-soft);
+      border-radius: 6px;
+      font-size: 13px;
+      color: #4d2d00;
+    }
+
+    /* BAB + Proof */
+    .bab-wrap {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 760px) {
+      .bab-wrap { grid-template-columns: 1fr; }
+    }
+    .bab-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 18px;
+      background: var(--bg);
+    }
+    .bab-box.after { background: var(--surface); border-color: var(--border-strong); }
+    .bab-tag {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 4px;
+      display: inline-block;
+      margin-bottom: 8px;
+    }
+    .tag-before { background: #ffebe9; color: #cf222e; }
+    .tag-after { background: var(--green-soft); color: var(--green); }
+    .bab-box h3 { margin: 0 0 8px; font-size: 16px; }
+    .bab-box ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 13.5px; }
+    .bab-box li { margin-bottom: 5px; }
+
+    .proof-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+    }
+    .proof-cell {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px 14px;
+      background: var(--surface);
+    }
+    .proof-cell strong {
+      display: block;
+      font-family: var(--mono);
+      font-size: 20px;
+      color: var(--text);
+    }
+    .proof-cell span { font-size: 12.5px; color: var(--muted); }
+
+    /* Interactive Command Builder */
+    .builder {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 820px) {
+      .builder { grid-template-columns: 1fr; }
+    }
+    .field { margin-bottom: 12px; }
+    .field label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .field select, .field input[type="text"] {
+      width: 100%;
+      padding: 8px 10px;
+      font-family: var(--sans);
+      font-size: 13.5px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .checks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 13px;
+      margin-top: 8px;
+    }
+    .checks label { display: flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 500; }
+    .builder-out {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .builder-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .prov-pill {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+    .prov-det { background: var(--green-soft); color: var(--green); }
+    .prov-llm { background: var(--amber-soft); color: var(--amber); }
+    .prov-ui { background: var(--accent-soft); color: var(--accent); }
+
+    /* Visual Gallery */
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+    }
+    .gal-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+    }
+    .gal-thumb {
+      aspect-ratio: 16 / 10;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      overflow: hidden;
+      cursor: zoom-in;
+    }
+    .gal-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      display: block;
+    }
+    .gal-info { padding: 12px 14px; }
+    .gal-tag {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--accent);
+    }
+    .gal-info h3 { margin: 2px 0 4px; font-size: 14.5px; }
+    .gal-info p { margin: 0; font-size: 13px; color: var(--muted); }
+
+    /* Benchmark Table */
+    .table-wrap {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow-x: auto;
+      margin-bottom: 14px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    th { background: var(--surface); font-size: 12px; color: var(--muted); font-weight: 600; }
+    tr:last-child td { border-bottom: none; }
+    .num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+    /* Cite Box */
+    .cite-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .cite-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .cite-btns { display: flex; gap: 6px; }
+    .cite-tab {
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .cite-tab.active { color: var(--text); border-color: var(--accent); background: var(--accent-soft); }
+
+    footer {
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 18, 22, 0.88);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+    }
+    .lightbox.open { display: flex; }
+    .lb-inner { max-width: 1060px; max-height: 92vh; display: flex; flex-direction: column; gap: 8px; }
+    .lb-bar { display: flex; justify-content: space-between; align-items: center; color: #fff; font-size: 13px; }
+    .lb-close {
+      background: #24292f;
+      color: #fff;
+      border: 1px solid #57606a;
+      padding: 5px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .lightbox img { max-width: 100%; max-height: 82vh; border-radius: 6px; background: #fff; }
+  </style>
+</head>
+<body>
+  <header>
+    <nav class="nav">
+      <a href="#" class="brand"><span class="brand-mark"></span>OpenSciencePipe</a>
+      <div class="nav-links">
+        <a href="#install">Install</a>
+        <a href="#builder">Command Builder</a>
+        <a href="#gallery">Output Gallery</a>
+        <a href="#benchmarks">Benchmarks</a>
+        <a href="#cite">Cite</a>
+        <a href="#install" class="nav-btn">Download / Install</a>
+      </div>
+    </nav>
+  </header>
+
+  <div class="wrap">
+    <!-- HERO WITH ABT -->
+    <div class="hero">
+      <div>
+        <div class="hero-meta">Open-source (MIT) · Python 3.10–3.12 · Zenodo DOI 10.5281/zenodo.24322866</div>
+        <h1>Map an entire research field in minutes, without wrestling five different tools.</h1>
+
+        <div class="abt">
+          <p><strong>AND</strong> Open scholarly databases like OpenAlex, Crossref, and PubMed give every researcher free access to hundreds of millions of papers.</p>
+          <p class="but"><strong>BUT</strong> Turning those papers into topic clusters, co-citation networks, and LaTeX tables still means exporting CSVs by hand, clicking through desktop GUIs whose settings aren't saved, and copy-pasting figures into your manuscript.</p>
+          <p class="there"><strong>THEREFORE</strong> OpenSciencePipe runs the entire workflow from one command—or a point-and-click local Web Studio—and saves a <code>run_config.json</code> file so anyone can reproduce your exact map.</p>
+        </div>
+
+        <div class="cta-group">
+          <a href="#install" class="btn-primary">Install &amp; Launch Web Studio</a>
+          <a href="https://github.com/JohnGF/OpenSciencePipe/archive/refs/heads/main.zip" class="btn-secondary">Download ZIP</a>
+          <a href="videos/gui_quickstart.mp4" class="btn-secondary">Watch 1-Min Demo</a>
+        </div>
+        <div class="hero-links">
+          No coding required once installed · <a href="CLI_FLAGS_REFERENCE.md">CLI Reference</a> · <a href="https://github.com/JohnGF/OpenSciencePipe">View on GitHub</a>
+        </div>
+      </div>
+
+      <div>
+        <div class="hero-shot" data-lightbox="assets/ui_network_visualizer.png" data-caption="OpenSciencePipe Web Studio — Interactive Network Visualizer">
+          <img src="assets/ui_network_visualizer.png" alt="OpenSciencePipe Interactive Network Visualizer" />
+        </div>
+        <div class="shot-cap">
+          <span>Point-and-click Web Studio (click image to zoom)</span>
+          <span>Runs 100% locally on your machine</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- EASY INSTALL FOR NON-TECHNICAL USERS -->
+    <section id="install">
+      <div class="sec-head">
+        <h2>Easy Install (No Experience Needed)</h2>
+        <p>Download the project, run one setup line, and use the browser Web Studio.</p>
+      </div>
+
+      <div class="install-box">
+        <div class="install-top">
+          <div>
+            <h3>Step 0: Download OpenSciencePipe</h3>
+            <p>Download the latest code as a ZIP file and unzip it anywhere (e.g. your Desktop or Documents folder).</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a href="https://github.com/JohnGF/OpenSciencePipe/archive/refs/heads/main.zip" class="btn-primary">Download ZIP (main)</a>
+            <a href="https://github.com/JohnGF/OpenSciencePipe/releases" class="btn-secondary">GitHub Releases</a>
+          </div>
+        </div>
+
+        <div class="os-tabs" role="tablist">
+          <button class="os-tab active" data-os="mac">Mac / Linux (Easiest)</button>
+          <button class="os-tab" data-os="win">Windows (PowerShell)</button>
+          <button class="os-tab" data-os="gpu">Docker / Podman (NVIDIA GPU)</button>
+        </div>
+
+        <div class="os-panel active" id="os-mac">
+          <div class="step-list">
+            <div class="step-item">
+              <div class="step-label">STEP 1</div>
+              <h4>Install the Python runner (one-time)</h4>
+              <p>Open the <strong>Terminal</strong> app, paste this line, and press Enter. It installs <code>uv</code> automatically.</p>
+              <div class="code-row">
+                <pre id="inst-mac-1">curl -LsSf https://astral.sh/uv/install.sh | sh</pre>
+                <button class="copy-btn" data-copy-target="inst-mac-1">Copy</button>
+              </div>
+            </div>
+            <div class="step-item">
+              <div class="step-label">STEP 2</div>
+              <h4>Open the unzipped folder &amp; launch</h4>
+              <p>Inside the unzipped <code>OpenSciencePipe-main</code> folder, run this to install dependencies and open the Web Studio:</p>
+              <div class="code-row">
+                <pre id="inst-mac-2">uv sync &amp;&amp; uv run python run_local.py</pre>
+                <button class="copy-btn" data-copy-target="inst-mac-2">Copy</button>
+              </div>
+            </div>
+            <div class="step-item">
+              <div class="step-label">STEP 3</div>
+              <h4>Use it in your browser</h4>
+              <p>Open <strong>http://localhost:3000</strong> in Chrome/Safari/Firefox to run searches, view networks, and export PDFs.</p>
+              <div class="code-row">
+                <pre id="inst-mac-3">http://localhost:3000</pre>
+                <button class="copy-btn" data-copy-target="inst-mac-3">Copy</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="os-panel" id="os-win">
+          <div class="step-list">
+            <div class="step-item">
+              <div class="step-label">STEP 1</div>
+              <h4>Install the Python runner (one-time)</h4>
+              <p>Open <strong>PowerShell</strong> from the Start menu, paste this line, and press Enter.</p>
+              <div class="code-row">
+                <pre id="inst-win-1">powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"</pre>
+                <button class="copy-btn" data-copy-target="inst-win-1">Copy</button>
+              </div>
+            </div>
+            <div class="step-item">
+              <div class="step-label">STEP 2</div>
+              <h4>Open the unzipped folder &amp; launch</h4>
+              <p>Right-click inside <code>OpenSciencePipe-main</code> → <em>Open in Terminal</em>, then run:</p>
+              <div class="code-row">
+                <pre id="inst-win-2">uv sync; uv run python run_local.py</pre>
+                <button class="copy-btn" data-copy-target="inst-win-2">Copy</button>
+              </div>
+            </div>
+            <div class="step-item">
+              <div class="step-label">STEP 3</div>
+              <h4>Use it in your browser</h4>
+              <p>Open <strong>http://localhost:3000</strong> to search literature, inspect graphs, and download outputs.</p>
+              <div class="code-row">
+                <pre id="inst-win-3">http://localhost:3000</pre>
+                <button class="copy-btn" data-copy-target="inst-win-3">Copy</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="os-panel" id="os-gpu">
+          <div class="step-list">
+            <div class="step-item">
+              <div class="step-label">STEP 1</div>
+              <h4>Build the CUDA + RAPIDS container</h4>
+              <p>Includes NVIDIA <code>cuGraph</code> and <code>cuML</code> pre-configured with zero Python conflicts.</p>
+              <div class="code-row">
+                <pre id="inst-gpu-1">docker build -t opensciencepipe -f Containerfile .</pre>
+                <button class="copy-btn" data-copy-target="inst-gpu-1">Copy</button>
+              </div>
+            </div>
+            <div class="step-item">
+              <div class="step-label">STEP 2</div>
+              <h4>Run a GPU-accelerated analysis</h4>
+              <p>Results are written straight into your local <code>outputs/</code> directory.</p>
+              <div class="code-row">
+                <pre id="inst-gpu-2">docker run --gpus all --rm -it -v $(pwd):/app:z --entrypoint biblio-pipeline opensciencepipe --query "brain-computer interface" --limit 200</pre>
+                <button class="copy-btn" data-copy-target="inst-gpu-2">Copy</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="key-note">
+        <strong>Free API Key (2 minutes):</strong> Crossref and PubMed work immediately, and OpenAlex gives you $1/day of free searches if you sign in at <a href="https://openalex.org/settings/api-key">openalex.org/settings/api-key</a> and run <code>uv run python scripts/setup_keys.py</code> (see <a href="API_KEYS.md">API_KEYS.md</a>).
+      </div>
+    </section>
+
+    <!-- BAB + PROOF -->
+    <section id="why">
+      <div class="sec-head">
+        <h2>Before &amp; After OpenSciencePipe</h2>
+        <p>Built to replace fragile manual hand-offs with a single auditable provenance trail.</p>
+      </div>
+
+      <div class="bab-wrap">
+        <div class="bab-box">
+          <span class="bab-tag tag-before">BEFORE</span>
+          <h3>Manual exports and unrecorded GUI clicks</h3>
+          <ul>
+            <li>Download batches separately from commercial databases and merge duplicates in spreadsheets.</li>
+            <li>Click through multi-dialog desktop tools whose thresholds aren't saved next to the exported image.</li>
+            <li>Classical LDA forces off-topic papers into real clusters with no noise pool.</li>
+            <li>Copy figures and tables into LaTeX by hand before submission.</li>
+          </ul>
+        </div>
+        <div class="bab-box after">
+          <span class="bab-tag tag-after">AFTER</span>
+          <h3>One run, complete deliverables, exact replay</h3>
+          <ul>
+            <li>Automated OpenAlex/Crossref/PubMed harvesting, DOI/title deduplication, and ORCID/affiliation/co-author disambiguation.</li>
+            <li>Contextual Sentence-BERT + UMAP + HDBSCAN with explicit Topic <code>-1</code> outlier isolation.</li>
+            <li>Vector figures, LaTeX tables, and a compiled <code>paper_scaffold.pdf</code> generated automatically.</li>
+            <li>A credential-free <code>run_config.json</code> manifest lets collaborators replay or merge missing keys.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="proof-bar">
+        <div class="proof-cell"><strong>0.21 s</strong><span>GPU cuGraph Louvain on 118,338 nodes (0.91 s CPU igraph)</span></div>
+        <div class="proof-cell"><strong>42.15M</strong><span>Co-citation edges built from 57,601 papers</span></div>
+        <div class="proof-cell"><strong>0.783</strong><span>BERTopic lexical diversity (vs. 0.606 for LDA)</span></div>
+        <div class="proof-cell"><strong>$0</strong><span>Software &amp; open-API cost (MIT license)</span></div>
+      </div>
+    </section>
+
+    <!-- INTERACTIVE COMMAND BUILDER -->
+    <section id="builder">
+      <div class="sec-head">
+        <h2>Interactive Command Builder</h2>
+        <p>Pick what you want to do, customize your topic or file, and copy the exact command.</p>
+      </div>
+
+      <div class="builder">
+        <div>
+          <div class="field">
+            <label for="uc-select">What are you trying to do?</label>
+            <select id="uc-select">
+              <option value="biblio">1. Exploratory Field Mapping (from a search query)</option>
+              <option value="replay">2. Exact-Corpus Replication (from a frozen CSV / Zenodo)</option>
+              <option value="merge">3. Collaborator Merge (add Scopus/IEEE via run_config.json)</option>
+              <option value="systematic">4. PRISMA Systematic Screening</option>
+              <option value="meta">5. Quantitative Random-Effects Meta-Analysis</option>
+              <option value="institution">6. University / Institutional Collaboration Report</option>
+              <option value="studio">7. Launch Point-and-Click Web Studio</option>
+            </select>
+          </div>
+          <div class="field" id="input-wrap">
+            <label id="input-label" for="uc-input">Search query</label>
+            <input type="text" id="uc-input" value="brain-computer interface" />
+          </div>
+          <div class="checks" id="flag-checks">
+            <label><input type="checkbox" id="chk-limit" checked /> Cap at 200/source (<code>--limit 200</code>)</label>
+            <label><input type="checkbox" id="chk-emb" /> Embedding filter (<code>--screen-embeddings</code>)</label>
+            <label><input type="checkbox" id="chk-llm" /> Local Ollama naming (<code>--llm-topic-naming</code>)</label>
+          </div>
+        </div>
+
+        <div class="builder-out">
+          <div class="builder-meta">
+            <span id="builder-desc">Harvests open APIs, runs BERTopic + networks, compiles paper_scaffold.pdf.</span>
+            <span class="prov-pill prov-det" id="builder-badge">DETERMINISTIC</span>
+          </div>
+          <div class="code-row">
+            <pre id="builder-cmd"></pre>
+            <button class="copy-btn" data-copy-target="builder-cmd">Copy</button>
+          </div>
+          <div style="font-size:12.5px;color:var(--muted);" id="builder-out-files">
+            <strong>Outputs:</strong> <code>outputs/run/figures/</code>, <code>tables/</code>, <code>run_config.json</code>, <code>paper_scaffold.pdf</code>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VISUAL GALLERY -->
+    <section id="gallery">
+      <div class="sec-head">
+        <h2>Real Outputs &amp; Web Studio Gallery</h2>
+        <p>Every image below is generated directly by OpenSciencePipe. Click any image to zoom.</p>
+      </div>
+
+      <div class="gallery">
+        <article class="gal-card">
+          <div class="gal-thumb" data-lightbox="assets/ui_dashboard.png" data-caption="Web Studio — Pipeline Launcher & Review Planner">
+            <img src="assets/ui_dashboard.png" alt="Web Studio Dashboard" />
+          </div>
+          <div class="gal-info">
+            <span class="gal-tag">Web Studio (run_local.py)</span>
+            <h3>Pipeline Launcher &amp; Review Planner</h3>
+            <p>Set queries, year ranges, and screening modes in the browser and export a replayable <code>run_config.json</code>.</p>
+          </div>
+        </article>
+
+        <article class="gal-card">
+          <div class="gal-thumb" data-lightbox="assets/ui_visualizer_studio.png" data-caption="Web Studio — Data Visualizer Studio">
+            <img src="assets/ui_visualizer_studio.png" alt="Data Visualizer Studio" />
+          </div>
+          <div class="gal-info">
+            <span class="gal-tag">Web Studio (DataVisualizerStudio)</span>
+            <h3>Interactive Charting Studio</h3>
+            <p>Explore publication trends, topic distributions, and top cited works interactively.</p>
+          </div>
+        </article>
+
+        <article class="gal-card">
+          <div class="gal-thumb" data-lightbox="assets/network_circular_chord.png" data-caption="Circular Community Chord Diagram — Music Imagery BCI">
+            <img src="assets/network_circular_chord.png" alt="Circular Community Chord Network" />
+          </div>
+          <div class="gal-info">
+            <span class="gal-tag">--mode biblio</span>
+            <h3>Circular Community Chord Network</h3>
+            <p>Louvain-partitioned collaboration communities showing intra- and inter-group author ties.</p>
+          </div>
+        </article>
+
+        <article class="gal-card">
+          <div class="gal-thumb" data-lightbox="assets/cocitation_graph.png" data-caption="Reference Co-Citation Network">
+            <img src="assets/cocitation_graph.png" alt="Co-Citation Network" />
+          </div>
+          <div class="gal-info">
+            <span class="gal-tag">--mode biblio</span>
+            <h3>Co-Citation Backbone Graph</h3>
+            <p>Surfaces foundational methodological papers and intellectual turning points.</p>
+          </div>
+        </article>
+
+        <article class="gal-card">
+          <div class="gal-thumb" data-lightbox="assets/country_world_map.png" data-caption="Global Geopolitical Collaboration Choropleth">
+            <img src="assets/country_world_map.png" alt="Global Country Collaboration Map" />
+          </div>
+          <div class="gal-info">
+            <span class="gal-tag">--mode biblio</span>
+            <h3>Global Collaboration Map</h3>
+            <p>National publication output and international partnerships from disambiguated affiliations.</p>
+          </div>
+        </article>
+
+        <article class="gal-card">
+          <div class="gal-thumb" data-lightbox="assets/method_application_matrix.png" data-caption="Method-Application Biclustering Matrix">
+            <img src="assets/method_application_matrix.png" alt="Method-Application Matrix" />
+          </div>
+          <div class="gal-info">
+            <span class="gal-tag">--mode biblio</span>
+            <h3>Method–Application Matrix</h3>
+            <p>Biclusters computational techniques against target domains to spot research gaps.</p>
+          </div>
+        </article>
+
+        <article class="gal-card">
+          <div class="gal-thumb" data-lightbox="assets/yearly_growth.png" data-caption="Annual Publication Growth Trajectory">
+            <img src="assets/yearly_growth.png" alt="Yearly Publication Growth" />
+          </div>
+          <div class="gal-info">
+            <span class="gal-tag">--mode biblio</span>
+            <h3>Annual Growth &amp; CAGR</h3>
+            <p>Tracks publication velocity and keyword compound annual growth rates over time.</p>
+          </div>
+        </article>
+
+        <article class="gal-card">
+          <div class="gal-thumb" data-lightbox="assets/prisma_flowchart.png" data-caption="Automated PRISMA 2020 Screening Flowchart">
+            <img src="assets/prisma_flowchart.png" alt="PRISMA 2020 Flowchart" />
+          </div>
+          <div class="gal-info">
+            <span class="gal-tag">--mode systematic</span>
+            <h3>PRISMA 2020 Flowchart</h3>
+            <p>Tracks identification, deduplication, screening exclusions, and included studies automatically.</p>
+          </div>
+        </article>
+
+        <article class="gal-card">
+          <div class="gal-thumb" data-lightbox="assets/forest_plot.png" data-caption="DerSimonian-Laird Random-Effects Forest Plot">
+            <img src="assets/forest_plot.png" alt="Meta-Analysis Forest Plot" />
+          </div>
+          <div class="gal-info">
+            <span class="gal-tag">--mode meta</span>
+            <h3>Random-Effects Forest Plot</h3>
+            <p>Computes DerSimonian–Laird pooled effect sizes and heterogeneity stats.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- BENCHMARKS -->
+    <section id="benchmarks">
+      <div class="sec-head">
+        <h2>Verified Benchmarks (QSS Manuscript)</h2>
+        <p>Evaluated across 6 benchmark corpora (seeds 42–46) and large-scale co-authorship/co-citation graphs.</p>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Topic Model (6 Corpora, Seeds 42–46)</th>
+              <th class="num">Jaccard Recovery</th>
+              <th class="num">Overlap Recovery</th>
+              <th class="num">Matched Topics</th>
+              <th class="num">Topic Diversity</th>
+              <th class="num">NPMI Coherence</th>
+              <th class="num">Outliers (-1)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>BERTopic</strong> (<code>min_cluster_size = 10</code>, default)</td>
+              <td class="num">25.0 ± 3.8%</td>
+              <td class="num">46.2%</td>
+              <td class="num"><strong>46.1%</strong></td>
+              <td class="num"><strong>0.783</strong></td>
+              <td class="num">0.108</td>
+              <td class="num">33.9%</td>
+            </tr>
+            <tr>
+              <td><strong>BERTopic</strong> (<code>min_cluster_size = 3</code>, ablation)</td>
+              <td class="num"><strong>40.0 ± 4.1%</strong></td>
+              <td class="num">69.4%</td>
+              <td class="num">19.8%</td>
+              <td class="num">0.757</td>
+              <td class="num"><strong>0.129</strong></td>
+              <td class="num">16.3%</td>
+            </tr>
+            <tr>
+              <td><strong>LDA</strong> (matched topic count)</td>
+              <td class="num">30.6 ± 2.6%</td>
+              <td class="num">78.1%</td>
+              <td class="num">30.6%</td>
+              <td class="num">0.606</td>
+              <td class="num">0.079</td>
+              <td class="num">—</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Graph &amp; Scale Benchmark</th>
+              <th>Dataset</th>
+              <th class="num">Scale</th>
+              <th class="num">Resident Runtime / Metric</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>GPU Louvain (<code>cuGraph</code>)</strong></td>
+              <td>B09 Weighted Co-Authorship</td>
+              <td class="num">118,338 nodes / 569,295 edges</td>
+              <td class="num"><strong>0.21 s</strong> (modularity ~0.90)</td>
+            </tr>
+            <tr>
+              <td><strong>CPU Louvain (<code>igraph</code>)</strong></td>
+              <td>B09 Weighted Co-Authorship</td>
+              <td class="num">118,338 nodes / 569,295 edges</td>
+              <td class="num">0.91 s (modularity ~0.90)</td>
+            </tr>
+            <tr>
+              <td><strong>Sparse Co-Citation (SciPy CSR)</strong></td>
+              <td>Electrophysiology Corpus</td>
+              <td class="num">57,601 papers → 42.15M edges</td>
+              <td class="num">94.7% refs in largest component (thresh 10)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- CITE THIS WORK -->
+    <section id="cite">
+      <div class="sec-head">
+        <h2>Cite OpenSciencePipe</h2>
+        <p id="cite-status">Software archive on Zenodo (v1.1.1); QSS manuscript citation updates automatically from <code>CITATION.cff</code> once published.</p>
+      </div>
+
+      <div class="cite-box">
+        <div class="cite-tabs">
+          <div class="cite-btns">
+            <button class="cite-tab active" data-cite="bib">BibTeX</button>
+            <button class="cite-tab" data-cite="apa">APA</button>
+          </div>
+          <a href="https://raw.githubusercontent.com/JohnGF/OpenSciencePipe/main/CITATION.cff" class="btn-secondary" style="padding:5px 12px;font-size:12.5px;">Download CITATION.cff</a>
+        </div>
+        <div class="code-row">
+          <pre id="cite-text"></pre>
+          <button class="copy-btn" data-copy-target="cite-text">Copy</button>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <span>OpenSciencePipe · LASIGE, Faculdade de Ciências, Universidade de Lisboa</span>
+      <span>MIT License · <a href="https://doi.org/10.5281/zenodo.24322866">Zenodo 10.5281/zenodo.24322866</a> · <a href="https://github.com/JohnGF/OpenSciencePipe">GitHub</a></span>
+    </footer>
+  </div>
+
+  <!-- Lightbox -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Image preview">
+    <div class="lb-inner">
+      <div class="lb-bar">
+        <span id="lb-cap"></span>
+        <button class="lb-close" id="lb-close">Close (Esc)</button>
+      </div>
+      <img id="lb-img" src="" alt="" />
+    </div>
+  </div>
+
+  <script>
+    // Copy buttons
+    document.querySelectorAll("[data-copy-target]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const el = document.getElementById(btn.dataset.copyTarget);
+        if (!el) return;
+        try {
+          await navigator.clipboard.writeText(el.textContent.trim());
+          const orig = btn.textContent;
+          btn.textContent = "Copied";
+          btn.classList.add("copied");
+          setTimeout(() => { btn.textContent = orig; btn.classList.remove("copied"); }, 1400);
+        } catch {
+          const r = document.createRange();
+          r.selectNodeContents(el);
+          const s = window.getSelection();
+          s.removeAllRanges();
+          s.addRange(r);
+        }
+      });
+    });
+
+    // OS Install tabs
+    document.querySelectorAll(".os-tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".os-tab").forEach((t) => t.classList.remove("active"));
+        document.querySelectorAll(".os-panel").forEach((p) => p.classList.remove("active"));
+        tab.classList.add("active");
+        document.getElementById("os-" + tab.dataset.os).classList.add("active");
+      });
+    });
+
+    // Interactive Command Builder
+    const ucSelect = document.getElementById("uc-select");
+    const ucInput = document.getElementById("uc-input");
+    const inputLabel = document.getElementById("input-label");
+    const inputWrap = document.getElementById("input-wrap");
+    const flagChecks = document.getElementById("flag-checks");
+    const chkLimit = document.getElementById("chk-limit");
+    const chkEmb = document.getElementById("chk-emb");
+    const chkLlm = document.getElementById("chk-llm");
+    const builderCmd = document.getElementById("builder-cmd");
+    const builderDesc = document.getElementById("builder-desc");
+    const builderBadge = document.getElementById("builder-badge");
+    const builderOutFiles = document.getElementById("builder-out-files");
+
+    const defaults = {
+      biblio: { label: "Search query", val: "brain-computer interface", desc: "Harvests open APIs, runs BERTopic + networks, compiles paper_scaffold.pdf.", out: "outputs/run/figures/, tables/, run_config.json, paper_scaffold.pdf" },
+      replay: { label: "Path to frozen CSV / Parquet", val: "data/collected_corpus.csv", desc: "Replays a frozen export with fixed seeds for 1:1 downstream parity.", out: "outputs/exact_replication/" },
+      merge: { label: "Path to collaborator run_config.json", val: "outputs/music_imagery_bci/run_config.json", desc: "Merges missing key-gated sources (Scopus/IEEE) without re-querying open APIs.", out: "Merged publication_dataset.csv + updated report" },
+      systematic: { label: "Path to publications CSV", val: "data/publications.csv", desc: "Screens studies with deterministic regex, embeddings, or opt-in Ollama.", out: "PRISMA flowchart, screened corpus, annex tables" },
+      meta: { label: "Path to clinical trials CSV", val: "data/clinical_trials.csv", desc: "Runs DerSimonian–Laird random-effects pooling and exports Forest/Funnel plots.", out: "forest_plot.png, funnel_plot.png, pooled heterogeneity stats" },
+      institution: { label: "Institution name", val: "Universidade de Lisboa", desc: "Profiles institutional publication volume and international collaboration.", out: "Country choropleth, scientist dyads, collaboration tables" },
+      studio: { label: "", val: "", desc: "Launches the local FastAPI + Next.js Web Studio at http://localhost:3000.", out: "Interactive browser UI (no terminal commands needed)" }
+    };
+
+    function updateBuilder() {
+      const mode = ucSelect.value;
+      const cfg = defaults[mode];
+      inputWrap.style.display = mode === "studio" ? "none" : "block";
+      flagChecks.style.display = (mode === "biblio" || mode === "systematic") ? "flex" : "none";
+      inputLabel.textContent = cfg.label;
+      builderDesc.textContent = cfg.desc;
+      builderOutFiles.innerHTML = "<strong>Outputs:</strong> <code>" + cfg.out + "</code>";
+
+      const v = (ucInput.value || cfg.val).replace(/"/g, '\\"');
+      let cmd = "";
+      let badgeText = "DETERMINISTIC";
+      let badgeClass = "prov-pill prov-det";
+
+      if (mode === "biblio") {
+        cmd = `uv run biblio-pipeline --query "${v}"`;
+        if (chkLimit.checked) cmd += " --limit 200";
+        if (chkEmb.checked) cmd += " --screen-embeddings";
+        if (chkLlm.checked) { cmd += " --llm-topic-naming"; badgeText = "OPT-IN LLM"; badgeClass = "prov-pill prov-llm"; }
+        cmd += " --output outputs/my_run";
+      } else if (mode === "replay") {
+        cmd = `uv run biblio-pipeline --file "${v}" --output outputs/exact_replication`;
+      } else if (mode === "merge") {
+        cmd = `uv run biblio-pipeline --config "${v}" --fetch-missing`;
+      } else if (mode === "systematic") {
+        cmd = `uv run biblio-pipeline --file "${v}" --mode systematic --include-regex "algorithm|circuit"`;
+        if (chkEmb.checked) cmd += " --screen-embeddings";
+        if (chkLlm.checked) { cmd += " --screen-llm --llm-model llama3.2:3b"; badgeText = "OPT-IN LLM"; badgeClass = "prov-pill prov-llm"; }
+        cmd += " --output outputs/prisma_slr";
+      } else if (mode === "meta") {
+        cmd = `uv run biblio-pipeline --file "${v}" --mode meta --output outputs/meta_synthesis`;
+      } else if (mode === "institution") {
+        cmd = `uv run biblio-pipeline --institution "${v}" --year 2023`;
+      } else if (mode === "studio") {
+        cmd = "uv run python run_local.py";
+        badgeText = "INTERACTIVE UI";
+        badgeClass = "prov-pill prov-ui";
+      }
+
+      builderCmd.textContent = cmd;
+      builderBadge.textContent = badgeText;
+      builderBadge.className = badgeClass;
+    }
+
+    ucSelect.addEventListener("change", () => {
+      ucInput.value = defaults[ucSelect.value].val;
+      updateBuilder();
+    });
+    [ucInput, chkLimit, chkEmb, chkLlm].forEach((el) => el.addEventListener("input", updateBuilder));
+    updateBuilder();
+
+    // Citation switcher (with auto-check of CITATION.cff on GitHub when online)
+    let citeData = {
+      title: "OpenSciencePipe: An End-to-End Computational Framework for Automated Bibliometric Science Mapping",
+      version: "1.1.1",
+      year: "2026",
+      doi: "10.5281/zenodo.24322866",
+      journalNote: "Under review (Quantitative Science Studies)"
+    };
+    let activeCite = "bib";
+
+    function renderCite() {
+      const el = document.getElementById("cite-text");
+      if (activeCite === "bib") {
+        el.textContent = `@software{garcia_farinha_${citeData.year}_opensciencepipe,
+  author  = {Garcia Farinha, João and Duarte, Carlos},
+  title   = {${citeData.title}},
+  year    = {${citeData.year}},
+  version = {${citeData.version}},
+  doi     = {${citeData.doi}},
+  url     = {https://github.com/JohnGF/OpenSciencePipe},
+  note    = {${citeData.journalNote}}
+}`;
+      } else {
+        el.textContent = `Garcia Farinha, J., & Duarte, C. (${citeData.year}). ${citeData.title} (Version ${citeData.version}) [Computer software]. Zenodo. https://doi.org/${citeData.doi} (${citeData.journalNote}).`;
+      }
+    }
+
+    document.querySelectorAll(".cite-tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".cite-tab").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeCite = btn.dataset.cite;
+        renderCite();
+      });
+    });
+    renderCite();
+
+    // Auto-sync latest CITATION.cff from main branch if reachable
+    fetch("https://raw.githubusercontent.com/JohnGF/OpenSciencePipe/main/CITATION.cff")
+      .then((r) => (r.ok ? r.text() : null))
+      .then((txt) => {
+        if (!txt) return;
+        const ver = txt.match(/^version:\s*["']?([^"'\n]+)/m);
+        const doi = txt.match(/^doi:\s*["']?([^"'\n]+)/m);
+        const yr = txt.match(/^\s*year:\s*(\d{4})/m);
+        const note = txt.match(/^\s*notes:\s*["']?([^"'\n]+)/m);
+        if (ver) citeData.version = ver[1].trim();
+        if (doi) citeData.doi = doi[1].trim();
+        if (yr) citeData.year = yr[1].trim();
+        if (note) citeData.journalNote = note[1].trim();
+        renderCite();
+      })
+      .catch(() => {});
+
+    // Lightbox
+    const lb = document.getElementById("lightbox");
+    const lbImg = document.getElementById("lb-img");
+    const lbCap = document.getElementById("lb-cap");
+    const closeLb = () => lb.classList.remove("open");
+    document.querySelectorAll("[data-lightbox]").forEach((el) => {
+      el.addEventListener("click", () => {
+        lbImg.src = el.dataset.lightbox;
+        lbCap.textContent = el.dataset.caption || "";
+        lb.classList.add("open");
+      });
+    });
+    document.getElementById("lb-close").addEventListener("click", closeLb);
+    lb.addEventListener("click", (e) => { if (e.target === lb) closeLb(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeLb(); });
+  </script>
+</body>
+</html>

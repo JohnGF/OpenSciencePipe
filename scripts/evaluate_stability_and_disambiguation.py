@@ -9,6 +9,7 @@ Evaluates:
 import argparse
 import hashlib
 from importlib.metadata import version
+from pathlib import Path
 import platform
 import os
 import sys
@@ -218,23 +219,12 @@ def eval_b08_outlier_audit():
     print(f"B08 Topic -1 sample (n={len(sample_idx)}, seed 42): {in_domain}/{len(sample_idx)} ({100*in_domain/len(sample_idx):.1f}%) contain core distance/online education terms.")
 
 
-def eval_author_disambiguation_orcid():
-    print("\n" + "=" * 80)
-    print("F6: AUTHOR DISAMBIGUATION BENCHMARK ON ORCID-LINKED OPENALEX SAMPLE")
-    print("=" * 80)
-    # Fetch 150 recent OpenAlex works with ORCIDs in Digital Transformation / Scientometrics
-    url = "https://api.openalex.org/works?filter=has_orcid:true,publication_year:2020-2024&search=bibliometric+OR+scientometric&per-page=150&select=doi,title,authorships"
-    r = httpx.get(url, timeout=30)
-    r.raise_for_status()
-    works = r.json().get("results", [])
-
+def _eval_orcid_works(works, label):
     records = []
     ground_truth_occ = []  # list of (paper_idx, pos_idx, base_name, orcid)
     for p_idx, w in enumerate(works):
         authorships = w.get("authorships", [])
-        names = []
-        affils = []
-        orcids = []
+        names, affils, orcids = [], [], []
         for a in authorships:
             au = a.get("author") or {}
             name = (au.get("display_name") or "").strip()
@@ -259,47 +249,97 @@ def eval_author_disambiguation_orcid():
     dis = AuthorDisambiguator()
     df_out, _ = dis.disambiguate_dataset(df)
 
-    # Compare predicted disambiguated ID vs true ORCID
-    orcid_to_preds = defaultdict(set)
-    pred_to_orcids = defaultdict(set)
-    occ_pairs = []
+    def _score(col):
+        orcid_to_preds = defaultdict(set)
+        pred_to_orcids = defaultdict(set)
+        occ_pairs = []
+        for p_idx, row in df_out.iterrows():
+            pred_list = [x.strip() for x in str(row[col]).split(";") if x.strip()]
+            gt_for_p = [g for g in ground_truth_occ if g[0] == p_idx]
+            if len(pred_list) != len(gt_for_p):
+                continue
+            for pred_id, (_, _, _, true_orcid) in zip(pred_list, gt_for_p):
+                orcid_to_preds[true_orcid].add(pred_id)
+                pred_to_orcids[pred_id].add(true_orcid)
+                occ_pairs.append((pred_id, true_orcid))
 
-    for p_idx, row in df_out.iterrows():
-        pred_list = [x.strip() for x in str(row["Disambiguated Authors"]).split(";") if x.strip()]
-        gt_for_p = [g for g in ground_truth_occ if g[0] == p_idx]
-        if len(pred_list) != len(gt_for_p):
-            continue
-        for pred_id, (_, _, _, true_orcid) in zip(pred_list, gt_for_p):
-            orcid_to_preds[true_orcid].add(pred_id)
-            pred_to_orcids[pred_id].add(true_orcid)
-            occ_pairs.append((pred_id, true_orcid))
+        tp = fp = fn = 0
+        for i in range(len(occ_pairs)):
+            for j in range(i + 1, len(occ_pairs)):
+                same_pred = occ_pairs[i][0] == occ_pairs[j][0]
+                same_true = occ_pairs[i][1] == occ_pairs[j][1]
+                if same_pred and same_true:
+                    tp += 1
+                elif same_pred and not same_true:
+                    fp += 1
+                elif not same_pred and same_true:
+                    fn += 1
+        prec = tp / (tp + fp) if (tp + fp) > 0 else 1.0
+        rec = tp / (tp + fn) if (tp + fn) > 0 else 1.0
+        f1 = 2 * prec * rec / (prec + rec) if (prec + rec) > 0 else 0.0
+        n_orcids = len(orcid_to_preds)
+        n_preds = len(pred_to_orcids)
+        split_orcids = sum(1 for v in orcid_to_preds.values() if len(v) > 1)
+        merged_preds = sum(1 for v in pred_to_orcids.values() if len(v) > 1)
+        return {
+            "papers": len(df),
+            "occurrences": len(occ_pairs),
+            "unique_orcids": n_orcids,
+            "predicted_ids": n_preds,
+            "split_count": split_orcids,
+            "split_pct": round(100 * split_orcids / n_orcids, 2),
+            "merge_count": merged_preds,
+            "merge_pct": round(100 * merged_preds / n_preds, 2),
+            "precision": round(prec, 4),
+            "recall": round(rec, 4),
+            "f1": round(f1, 4),
+            "tp": tp,
+            "fp": fp,
+            "fn": fn,
+        }
 
-    n_orcids = len(orcid_to_preds)
-    n_preds = len(pred_to_orcids)
-    split_orcids = sum(1 for v in orcid_to_preds.values() if len(v) > 1)
-    merged_preds = sum(1 for v in pred_to_orcids.values() if len(v) > 1)
+    res = {
+        "name_only": _score("Authors"),
+        "author_disambiguator": _score("Disambiguated Authors"),
+    }
+    d = res["author_disambiguator"]
+    print(f"[{label}] papers={d['papers']}, occ={d['occurrences']}, orcids={d['unique_orcids']}, pred_ids={d['predicted_ids']}")
+    print(f"  Splitting: {d['split_count']}/{d['unique_orcids']} ({d['split_pct']:.2f}%) | Merging: {d['merge_count']}/{d['predicted_ids']} ({d['merge_pct']:.2f}%)")
+    print(f"  Pairwise P={d['precision']:.4f}, R={d['recall']:.4f}, F1={d['f1']:.4f} (TP={d['tp']}, FP={d['fp']}, FN={d['fn']})")
+    return res
 
-    # Pairwise Precision / Recall / F1 over occurrences
-    tp = fp = fn = 0
-    for i in range(len(occ_pairs)):
-        for j in range(i + 1, len(occ_pairs)):
-            same_pred = occ_pairs[i][0] == occ_pairs[j][0]
-            same_true = occ_pairs[i][1] == occ_pairs[j][1]
-            if same_pred and same_true:
-                tp += 1
-            elif same_pred and not same_true:
-                fp += 1
-            elif not same_pred and same_true:
-                fn += 1
 
-    prec = tp / (tp + fp) if (tp + fp) > 0 else 1.0
-    rec = tp / (tp + fn) if (tp + fn) > 0 else 1.0
-    f1 = 2 * prec * rec / (prec + rec) if (prec + rec) > 0 else 0.0
+def eval_author_disambiguation_orcid():
+    print("\n" + "=" * 80)
+    print("F6: AUTHOR DISAMBIGUATION BENCHMARK ON FROZEN ORCID-LINKED OPENALEX SAMPLES")
+    print("=" * 80)
 
-    print(f"ORCID-linked papers: {len(df)}, Author occurrences: {len(occ_pairs)}, Unique ORCIDs: {n_orcids}, Predicted IDs: {n_preds}")
-    print(f"Splitting rate (ORCIDs split across >1 predicted ID): {split_orcids}/{n_orcids} ({100*split_orcids/n_orcids:.2f}%)")
-    print(f"Merging rate (predicted IDs merging >1 ORCID):      {merged_preds}/{n_preds} ({100*merged_preds/n_preds:.2f}%)")
-    print(f"Pairwise P={prec:.4f}, R={rec:.4f}, F1={f1:.4f} (TP={tp}, FP={fp}, FN={fn})")
+    def _load_or_fetch(cache_path, urls):
+        p = Path(cache_path)
+        if p.exists():
+            return json.loads(p.read_text(encoding="utf-8"))
+        works = []
+        for u in urls:
+            r = httpx.get(u, timeout=30)
+            r.raise_for_status()
+            works.extend(r.json().get("results", []))
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps(works), encoding="utf-8")
+        return works
+
+    w150 = _load_or_fetch(
+        "data/benchmarks/orcid_150_sample.json",
+        ["https://api.openalex.org/works?filter=has_orcid:true,publication_year:2020-2024&search=bibliometric+OR+scientometric&per-page=150&select=doi,title,authorships"],
+    )
+    w400 = _load_or_fetch(
+        "data/benchmarks/orcid_cn_400_sample.json",
+        [f"https://api.openalex.org/works?filter=has_orcid:true,authorships.institutions.country_code:CN,publication_year:2020-2024&per-page=200&page={pg}&select=doi,title,authorships" for pg in (1, 2)],
+    )
+    out = {
+        "orcid_150_general": _eval_orcid_works(w150, "150-paper general"),
+        "orcid_400_cn": _eval_orcid_works(w400, "400-paper CN"),
+    }
+    Path("tables/author_disambiguation_benchmark.json").write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

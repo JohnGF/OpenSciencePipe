@@ -25,6 +25,23 @@ biblio-pipeline --query "brain-computer interface"
 
 ---
 
+## Use-Case Quick-Pick Registry
+
+Interactive registry &amp; benchmark matrix: **[OpenSciencePipe GitHub Pages](https://johngf.github.io/OpenSciencePipe/)** (source: [`docs/index.html`](docs/index.html)).
+
+| Use Case | Audience | Provenance | Exact Command |
+| :--- | :--- | :--- | :--- |
+| **Exploratory Field Mapping** | Students &amp; researchers | Deterministic | `uv run biblio-pipeline --query "brain-computer interface" --limit 200` |
+| **Exact-Corpus / Zenodo Replay** | Reviewers &amp; replication | Deterministic | `uv run biblio-pipeline --file data/collected_corpus.csv` |
+| **Cross-Entitlement Merge** | Multi-lab collaborators | Deterministic | `uv run biblio-pipeline --config outputs/run/run_config.json --fetch-missing` |
+| **Large-Scale GPU Graphs (10k–250k+)** | Scientometrics at scale | Deterministic | `podman run --device nvidia.com/gpu=all ... --query "..." --limit 0` |
+| **PRISMA Systematic Screening** | Systematic reviewers | Deterministic / Opt-in LLM | `uv run biblio-pipeline --file data/pubs.csv --mode systematic --include-regex "..."` |
+| **Random-Effects Meta-Analysis** | Evidence synthesis | Deterministic | `uv run biblio-pipeline --file data/clinical_trials.csv --mode meta` |
+| **Institutional Collaboration** | Universities &amp; labs | Deterministic | `uv run biblio-pipeline --institution "Universidade de Lisboa" --year 2023` |
+| **Local Web Studio &amp; Agent Skill** | Interactive &amp; agentic users | Interactive UI | `uv run python run_local.py` (or `.agents/skills/opensciencepipe/SKILL.md`) |
+
+---
+
 ## Quick Start (Run in Seconds)
 
 ### Step 0: API Credentials Setup (2 Minutes — Don't Skip the OpenAlex Key)

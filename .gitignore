@@ -66,10 +66,12 @@ zenodo_bundle/
 # Generated Media & Report Export Formats
 *.pdf
 *.png
+!docs/assets/*.png
 *.jpg
 *.jpeg
 *.svg
 *.html
+!docs/index.html
 
 # Unpublished manuscripts (kept locally, not tracked in public repo)
 manuscripts/
@@ -83,8 +85,10 @@ notebooks/.ipynb_checkpoints/
 notebooks/*.parquet
 notebooks/*.pdf
 notebooks/*.png
+!docs/assets/*.png
 notebooks/*.svg
 notebooks/*.html
+!docs/index.html
 notebooks/*.txt
 
 # ==========================================
