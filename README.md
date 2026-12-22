@@ -4,7 +4,7 @@
 
 **Automated Bibliometric Science Mapping & Reproducible Report Generation**
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24322866.svg)](https://doi.org/10.5281/zenodo.24322866)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25131575.svg)](https://doi.org/10.5281/zenodo.25131575)
 [![CI](https://github.com/JohnGF/OpenSciencePipe/actions/workflows/ci.yml/badge.svg)](https://github.com/JohnGF/OpenSciencePipe/actions/workflows/ci.yml)
 [![Python Version](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-blue?logo=python&logoColor=white)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)

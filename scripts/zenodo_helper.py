@@ -66,9 +66,18 @@ def build_replication_bundle(output_zip: str = "opensciencepipe_qss_replication_
     data_dir = repo_root / "data"
     for f in sorted(data_dir.glob("collected_benchmark_*.csv")):
         files_to_pack.append((f, f"data/{f.name}"))
-    b14_exact = data_dir / "collected_b14_exact_100.csv"
-    if b14_exact.exists():
-        files_to_pack.append((b14_exact, f"data/{b14_exact.name}"))
+    for extra_name in ["collected_b14_exact_100.csv", "paper3_clean_corpus.csv"]:
+        extra_p = data_dir / extra_name
+        if extra_p.exists():
+            files_to_pack.append((extra_p, f"data/{extra_p.name}"))
+
+    # 1b. Core source & tests
+    for folder in ("src", "tests"):
+        folder_dir = repo_root / folder
+        if folder_dir.exists():
+            for p in sorted(folder_dir.rglob("*")):
+                if p.is_file() and "__pycache__" not in p.parts:
+                    files_to_pack.append((p, p.relative_to(repo_root).as_posix()))
 
     # 2. Pipeline topic & network outputs for benchmark reproduction
     outputs_dir = repo_root / "outputs"
@@ -90,12 +99,14 @@ def build_replication_bundle(output_zip: str = "opensciencepipe_qss_replication_
         "run_head_to_head_baselines.py",
         "regenerate_table5.py",
         "regenerate_exact_corpus_parity.py",
+        "render_thematic_seed_tables.py",
         "evaluate_stability_and_disambiguation.py",
         "evaluate_igraph_b09.py",
         "evaluate_mcl_ablation.py",
         "evaluate_b09_outlier_audit.py",
         "generate_manuscript_figures.py",
         "extract_clusters_from_pdfs.py",
+        "check_bib_against_crossref.py",
         "zenodo_helper.py",
     ]
     for s in scripts_to_include:
@@ -103,14 +114,20 @@ def build_replication_bundle(output_zip: str = "opensciencepipe_qss_replication_
         if s_path.exists():
             files_to_pack.append((s_path, f"scripts/{s}"))
 
-    # 4. Tables
+    # 4. Tables & Benchmark Outputs
+    root_tables_dir = repo_root / "tables"
+    if root_tables_dir.exists():
+        for t in sorted(root_tables_dir.iterdir()):
+            if t.is_file():
+                files_to_pack.append((t, f"tables/generated/{t.name}"))
+
     tables_dir = repo_root / "manuscripts" / "paper4_opensciencepipe_landmark" / "tables"
     if tables_dir.exists():
         for t in sorted(tables_dir.glob("*.tex")):
             files_to_pack.append((t, f"tables/{t.name}"))
 
-    # 5. License & Citation
-    for meta_file in ["LICENSE", "CITATION.cff", "README.md"]:
+    # 5. License, Packaging & Citation
+    for meta_file in ["LICENSE", "CITATION.cff", "README.md", "pyproject.toml", "Containerfile"]:
         p = repo_root / meta_file
         if p.exists():
             files_to_pack.append((p, meta_file))
