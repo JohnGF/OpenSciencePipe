@@ -388,27 +388,34 @@ class Visualization:
 
         plt.axvline(0, color="black", linewidth=1, linestyle="--")
         plt.title(
-            f"Scientific Temporal Shift (\\Delta Market Share %): {title_suffix}",
+            f"Scientific Temporal Shift ($\\Delta$ Market Share %): {title_suffix}",
             fontsize=15,
             pad=15,
             fontweight="bold",
         )
         plt.xlabel(
-            "Market Share Delta (\\Delta % Points between Baseline vs Modern Epoch)",
+            "Market Share Delta ($\\Delta$ % Points between Baseline vs Modern Epoch)",
             fontsize=11,
             fontweight="bold",
         )
         plt.ylabel(title_suffix, fontsize=11, fontweight="bold")
         plt.grid(True, linestyle="--", alpha=0.5)
 
+        min_val = min(0.0, float(plot_df["Delta_Share_Pct"].min()))
+        max_val = max(0.0, float(plot_df["Delta_Share_Pct"].max()))
+        span = max(max_val - min_val, 1.0)
+        pad = 0.025 * span
+        plt.xlim(min_val - 0.18 * span, max_val + 0.18 * span)
+
         for bar in bars:
             val = bar.get_width()
-            offset = 0.1 if val >= 0 else -0.5
+            x_pos = val + pad if val >= 0 else val - pad
             plt.text(
-                val + offset,
+                x_pos,
                 bar.get_y() + bar.get_height() / 2,
                 f"{val:+.2f}%",
                 va="center",
+                ha="left" if val >= 0 else "right",
                 fontsize=9,
                 fontweight="bold",
             )
