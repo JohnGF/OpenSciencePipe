@@ -1,0 +1,41 @@
+{
+  "hardware": "FCUL LASIGE Slurm Farm (node opel, NVIDIA T4 16 GB, job 540628)",
+  "models": {
+    "all-MiniLM-L6-v2": {
+      "cr_mean": 25.0,
+      "cr_std": 0.0,
+      "td_mean": 0.8058,
+      "npmi_mean": 0.1119,
+      "outliers_pct": 30.95,
+      "topics_mean_sum": 16.8,
+      "wall_seconds": 28.13
+    },
+    "BAAI/bge-small-en-v1.5": {
+      "cr_mean": 18.12,
+      "cr_std": 1.4,
+      "td_mean": 0.8456,
+      "npmi_mean": 0.1296,
+      "outliers_pct": 24.02,
+      "topics_mean_sum": 13.2,
+      "wall_seconds": 29.0
+    },
+    "allenai/specter2_base": {
+      "cr_mean": 26.25,
+      "cr_std": 1.71,
+      "td_mean": 0.7707,
+      "npmi_mean": 0.1076,
+      "outliers_pct": 39.21,
+      "topics_mean_sum": 18.4,
+      "wall_seconds": 57.52
+    },
+    "BAAI/bge-large-en-v1.5": {
+      "cr_mean": 15.62,
+      "cr_std": 0.0,
+      "td_mean": 0.8273,
+      "npmi_mean": 0.1266,
+      "outliers_pct": 17.03,
+      "topics_mean_sum": 13.8,
+      "wall_seconds": 112.48
+    }
+  }
+}
