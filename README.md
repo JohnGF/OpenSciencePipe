@@ -436,10 +436,10 @@ This local-file workflow validates IDs, effects, and variances, then writes pool
 
 ### Reproducing the Paper 4 Tables
 
-The [v1.1.1 archive](https://doi.org/10.5281/zenodo.24322866) supplies the frozen corpus CSVs and archived topic exports. When using a separate source checkout, restore these inputs from the repository root:
+The [v1.2.0 archive](https://doi.org/10.5281/zenodo.25131575) supplies the frozen corpus CSVs and archived topic exports. When using a separate source checkout, restore these inputs from the repository root:
 
 ```bash
-unzip -n /path/to/opensciencepipe_qss_replication_v1.1.1.zip 'data/collected_*.csv' 'outputs/*'
+unzip -n /path/to/opensciencepipe_qss_replication_v1.2.0.zip 'data/collected_*.csv' 'outputs/*'
 ```
 
 The Paper 4 thematic replication bundle includes the six required corpus CSVs and six archived topic exports alongside the revised evaluator, saved results, generated tables, and manuscript. From the bundle root, run `make tables` to regenerate the tables from the saved results. To rerun both BERTopic minimum cluster sizes (10 and 3) and the LDA comparisons for seeds 42–46, install the pipeline dependencies and make the `all-MiniLM-L6-v2` model available:
