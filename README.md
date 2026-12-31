@@ -4,7 +4,7 @@
 
 **Reproducible Bibliometric Science Mapping & Automated Report Generation**
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25131575.svg)](https://doi.org/10.5281/zenodo.25131575)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25842286.svg)](https://doi.org/10.5281/zenodo.25842286)
 [![CI](https://github.com/JohnGF/OpenSciencePipe/actions/workflows/ci.yml/badge.svg)](https://github.com/JohnGF/OpenSciencePipe/actions/workflows/ci.yml)
 [![Python Version](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-blue?logo=python&logoColor=white)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -440,7 +440,7 @@ This local-file workflow validates IDs, effects, and variances, then writes pool
 The [v1.2.0 archive](https://doi.org/10.5281/zenodo.25131575) supplies the frozen corpus CSVs and archived topic exports. When using a separate source checkout, restore these inputs from the repository root:
 
 ```bash
-unzip -n /path/to/opensciencepipe_qss_replication_v1.2.0.zip 'data/collected_*.csv' 'outputs/*'
+unzip -n /path/to/opensciencepipe_replication_v1.2.1.zip 'data/collected_*.csv' 'outputs/*'
 ```
 
 The Paper 4 thematic replication bundle includes the six required corpus CSVs and six archived topic exports alongside the revised evaluator, saved results, generated tables, and manuscript. From the bundle root, run `make tables` to regenerate the tables from the saved results. To rerun both BERTopic minimum cluster sizes (10 and 3) and the LDA comparisons for seeds 42–46, install the pipeline dependencies and make the `all-MiniLM-L6-v2` model available:
@@ -452,7 +452,7 @@ python3 scripts/render_thematic_seed_tables.py --input /tmp/paper4-thematic-reru
 
 The optional `--check-archive` flag fails if seed 42 differs from the older topic exports. The article reports the new shared-input runs and records the differences in the saved JSON.
 
-The [Louvain benchmark](scripts/run_b09_full_graph_benchmark.py) expects the frozen 57,601-record B09 corpus (`data/paper3_clean_corpus.csv`, record-ID SHA-256 `52e6978dc9b6dac6d8867bc6d8ed52c3e98e66fc7422bb1273e1ea1ce1116553`, archived in Zenodo v1.2.0 or pass its gzip CSV via `--corpus`) and uses `igraph==1.0.0` plus cuDF, cuGraph, and CuPy for the GPU comparison. To collect CPU-only results, pass `--cpu-only --json /tmp/b09_cpu.json --table /tmp/b09_cpu.tex`. The [co-citation benchmark](scripts/run_b09_cocitation_benchmark.py) uses SciPy for the CPU paths and CuPy for the GPU pilot.
+The [Louvain benchmark](scripts/run_b09_full_graph_benchmark.py) expects the frozen 57,601-record B09 corpus (`data/paper3_clean_corpus.csv`, record-ID SHA-256 `52e6978dc9b6dac6d8867bc6d8ed52c3e98e66fc7422bb1273e1ea1ce1116553`, archived in Zenodo v1.2.1 or pass its gzip CSV via `--corpus`) and uses `igraph==1.0.0` plus cuDF, cuGraph, and CuPy for the GPU comparison. To collect CPU-only results, pass `--cpu-only --json /tmp/b09_cpu.json --table /tmp/b09_cpu.tex`. The [co-citation benchmark](scripts/run_b09_cocitation_benchmark.py) uses SciPy for the CPU paths and CuPy for the GPU pilot.
 
 ---
 
