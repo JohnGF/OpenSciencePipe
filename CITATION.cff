@@ -10,15 +10,23 @@ license: "MIT"
 authors:
   - family-names: "Garcia Farinha"
     given-names: "João"
+    orcid: "https://orcid.org/0009-0009-9177-9964"
+    affiliation: "LASIGE, Faculdade de Ciências, Universidade de Lisboa"
   - family-names: "Duarte"
     given-names: "Carlos"
+    orcid: "https://orcid.org/0000-0003-1370-5379"
+    affiliation: "LASIGE, Faculdade de Ciências, Universidade de Lisboa"
 preferred-citation:
   type: article
   authors:
     - family-names: "Garcia Farinha"
       given-names: "João"
+      orcid: "https://orcid.org/0009-0009-9177-9964"
+      affiliation: "LASIGE, Faculdade de Ciências, Universidade de Lisboa"
     - family-names: "Duarte"
       given-names: "Carlos"
+      orcid: "https://orcid.org/0000-0003-1370-5379"
+      affiliation: "LASIGE, Faculdade de Ciências, Universidade de Lisboa"
   title: "OpenSciencePipe: An End-to-End Computational Framework for Reproducible Bibliometric Science Mapping"
   year: 2026
   url: "https://github.com/JohnGF/OpenSciencePipe"
