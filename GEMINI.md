@@ -3,7 +3,7 @@
 ## 1. Architecture Overview
 The project is a modular, schema-driven Python pipeline for bibliometric research, utilizing GPU acceleration (RAPIDS) for network analysis and advanced NLP (BERTopic) for topic modeling.
 
-- **`src/core/collectors/`**: Modular API interfaces (OpenAlex, Semantic Scholar).
+- **`src/core/collectors/`**: Modular API interfaces (OpenAlex, Semantic Scholar, Crossref, PubMed, IEEE, ACM, Scopus, Web of Science, arXiv, bioRxiv, plus opt-in patent collectors USPTO Open Data Portal, EPO Open Patent Services, and Google Patents on BigQuery).
 - **`src/core/exporters/`**: Modular single-responsibility LaTeX table exporters (one script per table).
 - **`src/core/latex_exporter.py`**: Lightweight IEEEtran LaTeX paper scaffold orchestrator.
 - **`src/core/collection.py`**: `UnifiedCollector` for multi-source fetching and deduplication.
@@ -92,5 +92,6 @@ npm run dev
 - **Validation**: Always validate data using `PublicationSchema` before processing.
 - **GPU Safety**: RAPIDS libraries (`cudf`, `cugraph`) are installed only inside the `biblio-pipeline` Podman container, not in the host `uv`/`.venv` environment. To run GPU scripts (`cugraph`, `cudf`), start the persistent dev container with `bash scripts/start_dev_container.sh` and execute via `podman exec biblio-dev python <script.py>` (e.g., `podman exec biblio-dev python scripts/run_head_to_head_baselines.py`).
 - **Modularity**: Keep core analysis logic independent of the UI or CLI entrypoints.
+- **Annotated PDFs**: To read user highlights, underlines, and sticky notes from annotated manuscript PDFs, use `.venv/bin/python` with `pymupdf` (`annot.info.get("content")` plus `annot.vertices` quad-points intersected against `page.get_text("words")`).
 - **Formatting**: Do not use emojis in any responses, code comments, logs, or documentation.
 

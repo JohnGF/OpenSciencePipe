@@ -41,13 +41,16 @@ async def main(page: ft.Page):
     source_selection = ft.Dropdown(
         label="Sources",
         options=[
-            ft.dropdown.Option("all", "All Sources"),
+            ft.dropdown.Option("all", "All Scholarly Sources"),
             ft.dropdown.Option("openalex", "OpenAlex Only"),
             ft.dropdown.Option("semantic_scholar", "Semantic Scholar Only"),
             ft.dropdown.Option("crossref", "Crossref Only"),
+            ft.dropdown.Option("patents", "Patents (USPTO + EPO)"),
+            ft.dropdown.Option("uspto", "USPTO Patents Only"),
+            ft.dropdown.Option("epo", "EPO Patents Only"),
         ],
         value="all",
-        width=200
+        width=220
     )
 
     # State
@@ -82,7 +85,12 @@ async def main(page: ft.Page):
             limit = int(fetch_limit.value)
             start_y = int(start_year_input.value) if start_year_input.value else None
             end_y = int(end_year_input.value) if end_year_input.value else None
-            sources = None if source_selection.value == "all" else [source_selection.value]
+            if source_selection.value == "all":
+                sources = None
+            elif source_selection.value == "patents":
+                sources = ["uspto", "epo"]
+            else:
+                sources = [source_selection.value]
 
             df = collector.fetch_all(search_query.value, limit_per_source=limit, sources=sources, start_year=start_y, end_year=end_y)
             

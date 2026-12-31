@@ -8,7 +8,12 @@ import os
 import logging
 import pandas as pd
 from src.orchestrators.pipeline_manager import PipelineManager
-from src.core.collection import UnifiedCollector
+from src.core.collection import (
+    UnifiedCollector,
+    PEER_REVIEWED_SOURCES,
+    PREPRINT_SOURCES,
+    PATENT_SOURCES,
+)
 
 # Configure logging
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
@@ -56,6 +61,28 @@ class CollectionRequest(BaseModel):
     start_year: Optional[int] = None
     end_year: Optional[int] = None
     sources: Optional[List[str]] = None
+    include_preprints: bool = False
+    include_patents: bool = False
+
+@app.get("/api/sources")
+def list_sources():
+    """Return available collection sources, their category, and key configuration status."""
+    sources = []
+    for name in collector.collectors.keys():
+        if name in PATENT_SOURCES:
+            category = "patent"
+        elif name in PREPRINT_SOURCES:
+            category = "preprint"
+        elif name in PEER_REVIEWED_SOURCES:
+            category = "peer_reviewed"
+        else:
+            category = "other"
+        sources.append({
+            "name": name,
+            "category": category,
+            "has_key": collector.has_key_for(name),
+        })
+    return {"sources": sources}
 
 @app.post("/api/collect")
 async def collect_papers(request: CollectionRequest, background_tasks: BackgroundTasks):
@@ -63,7 +90,15 @@ async def collect_papers(request: CollectionRequest, background_tasks: Backgroun
     def run_collection():
         try:
             active_tasks[task_id] = "running"
-            df = collector.fetch_all(request.query, limit_per_source=request.limit, start_year=request.start_year, end_year=request.end_year, sources=request.sources)
+            df = collector.fetch_all(
+                request.query,
+                limit_per_source=request.limit,
+                start_year=request.start_year,
+                end_year=request.end_year,
+                sources=request.sources,
+                include_preprints=request.include_preprints,
+                include_patents=request.include_patents,
+            )
             if df.empty:
                 active_tasks[task_id] = "failed: no data found"
                 return

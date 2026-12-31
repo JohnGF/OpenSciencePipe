@@ -191,6 +191,41 @@ def run_interactive_wizard():
     )
     new_config["IEEE_API_KEY"] = ieee_key
 
+    # 7. USPTO Open Data Portal (Patents)
+    curr_uspto = current_config.get("USPTO_API_KEY", "")
+    uspto_key = prompt_var(
+        name="USPTO Open Data Portal API Key (OPTIONAL / PATENTS)",
+        description=(
+            "Free API key for US granted patents and applications (replaces legacy PatentsView).\n"
+            "Portal: https://data.uspto.gov/\n"
+            "Press Enter to keep current or skip."
+        ),
+        current_val=curr_uspto
+    )
+    new_config["USPTO_API_KEY"] = uspto_key
+
+    # 8. EPO Open Patent Services (Patents)
+    curr_epo_key = current_config.get("EPO_CONSUMER_KEY", "")
+    epo_key = prompt_var(
+        name="EPO Open Patent Services Consumer Key (OPTIONAL / PATENTS)",
+        description=(
+            "Free OAuth consumer key for global patent search (up to 4 GB/week).\n"
+            "Portal: https://developers.epo.org/\n"
+            "Press Enter to keep current or skip."
+        ),
+        current_val=curr_epo_key
+    )
+    new_config["EPO_CONSUMER_KEY"] = epo_key
+
+    if epo_key:
+        curr_epo_secret = current_config.get("EPO_CONSUMER_SECRET", "")
+        epo_secret = prompt_var(
+            name="EPO Open Patent Services Consumer Secret (OPTIONAL / PATENTS)",
+            description="Paired OAuth consumer secret for EPO Open Patent Services.",
+            current_val=curr_epo_secret
+        )
+        new_config["EPO_CONSUMER_SECRET"] = epo_secret
+
     # Save to .env
     save_env_file(new_config)
 

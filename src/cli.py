@@ -296,6 +296,10 @@ def main():
     parser.add_argument("--scopus-inst-token", type=str, help="Institutional Token for Scopus (optional)")
     parser.add_argument("--wos-api-key", type=str, help="API Key for Web of Science")
     parser.add_argument("--ieee-api-key", type=str, help="API Key for IEEE Xplore")
+    parser.add_argument("--uspto-api-key", type=str, help="API Key for USPTO Open Data Portal patents")
+    parser.add_argument("--epo-consumer-key", type=str, help="OAuth Consumer Key for EPO Open Patent Services")
+    parser.add_argument("--epo-consumer-secret", type=str, help="OAuth Consumer Secret for EPO Open Patent Services")
+    parser.add_argument("--bq-project-id", type=str, help="GCP project ID with BigQuery enabled for patents-public-data")
 
     # Paper Screening & Systematic Review Filtering Options
     parser.add_argument("--include-regex", "--include-pattern", type=str, help="Grep/regex pattern(s) that MUST be present for study inclusion (e.g. 'algorithm|circuit|qubit')")
@@ -314,6 +318,7 @@ def main():
     parser.add_argument("--subcluster-threshold", type=int, default=0, help="Minimum cluster size to trigger recursive sub-clustering of oversized BERTopic topics (e.g. 40; 0 disables)")
     parser.add_argument("--subcluster-passes", type=int, default=2, help="Maximum clustering passes when --subcluster-threshold is enabled (default: 2)")
     parser.add_argument("--include-preprints", action="store_true", help="Include preprints from arXiv and bioRxiv")
+    parser.add_argument("--include-patents", action="store_true", help="Include patents from USPTO Open Data Portal and EPO OPS")
 
     # Modular Stage Control Options
     parser.add_argument("--top-per-community", type=int, default=1, help="Top N representative author leaders per community")
@@ -482,6 +487,10 @@ def main():
     if args.scopus_inst_token: config["scopus_inst_token"] = args.scopus_inst_token
     if args.wos_api_key: config["wos_api_key"] = args.wos_api_key
     if args.ieee_api_key: config["ieee_api_key"] = args.ieee_api_key
+    if args.uspto_api_key: config["uspto_api_key"] = args.uspto_api_key
+    if args.epo_consumer_key: config["epo_consumer_key"] = args.epo_consumer_key
+    if args.epo_consumer_secret: config["epo_consumer_secret"] = args.epo_consumer_secret
+    if args.bq_project_id: config["bq_project_id"] = args.bq_project_id
 
     config["include_regex"] = args.include_regex
     config["exclude_regex"] = args.exclude_regex
@@ -504,6 +513,7 @@ def main():
     config["subcluster_threshold"] = args.subcluster_threshold
     config["subcluster_passes"] = args.subcluster_passes
     config["include_preprints"] = args.include_preprints
+    config["include_patents"] = args.include_patents
 
     if args.stages:
         config["stages"] = [s.strip().lower() for s in args.stages.split(",")]

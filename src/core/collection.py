@@ -13,6 +13,9 @@ from src.core.collectors.ieee import IEEECollector
 from src.core.collectors.acm import ACMCollector
 from src.core.collectors.arxiv import ArXivCollector
 from src.core.collectors.biorxiv import BioRxivCollector
+from src.core.collectors.uspto import USPTOCollector
+from src.core.collectors.epo import EPOCollector
+from src.core.collectors.bigquery_patents import BigQueryPatentsCollector
 
 logger = logging.getLogger(__name__)
 
@@ -21,11 +24,19 @@ _CLOUD_UNLOCK_PATH = "/run/user/1000/credentials/api_keys.env"
 
 PEER_REVIEWED_SOURCES = ["openalex", "semantic_scholar", "crossref", "pubmed", "scopus", "web_of_science", "ieee", "acm"]
 PREPRINT_SOURCES = ["arxiv", "biorxiv"]
+PATENT_SOURCES = ["uspto", "epo", "bigquery_patents"]
 
 SOURCE_KEY_REQUIREMENTS = {
     "scopus": {"env": "SCOPUS_API_KEY", "flag": "--scopus-api-key"},
     "web_of_science": {"env": "WOS_API_KEY", "flag": "--wos-api-key"},
     "ieee": {"env": "IEEE_API_KEY", "flag": "--ieee-api-key"},
+    "uspto": {"env": "USPTO_API_KEY", "flag": "--uspto-api-key"},
+    "epo": {
+        "env": "EPO_CONSUMER_KEY,EPO_CONSUMER_SECRET",
+        "envs": ["EPO_CONSUMER_KEY", "EPO_CONSUMER_SECRET"],
+        "flag": "--epo-consumer-key / --epo-consumer-secret",
+    },
+    "bigquery_patents": {"env": "BIGQUERY_PROJECT_ID", "flag": "--bq-project-id"},
 }
 
 
@@ -77,6 +88,14 @@ class UnifiedCollector:
         scopus_token = self.config.get("scopus_inst_token") or os.environ.get("SCOPUS_INST_TOKEN")
         wos_key = self.config.get("wos_api_key") or os.environ.get("WOS_API_KEY")
         ieee_key = self.config.get("ieee_api_key") or os.environ.get("IEEE_API_KEY")
+        uspto_key = self.config.get("uspto_api_key") or os.environ.get("USPTO_API_KEY")
+        epo_key = self.config.get("epo_consumer_key") or os.environ.get("EPO_CONSUMER_KEY")
+        epo_secret = self.config.get("epo_consumer_secret") or os.environ.get("EPO_CONSUMER_SECRET")
+        bq_project = (
+            self.config.get("bq_project_id")
+            or os.environ.get("BIGQUERY_PROJECT_ID")
+            or os.environ.get("GOOGLE_CLOUD_PROJECT")
+        )
         
         self.collectors = {
             "openalex": OpenAlexCollector(email=oa_email),
@@ -89,36 +108,49 @@ class UnifiedCollector:
             "acm": ACMCollector(email=oa_email),
             "arxiv": ArXivCollector(),
             "biorxiv": BioRxivCollector(email=oa_email),
+            "uspto": USPTOCollector(api_key=uspto_key),
+            "epo": EPOCollector(consumer_key=epo_key, consumer_secret=epo_secret),
+            "bigquery_patents": BigQueryPatentsCollector(project_id=bq_project),
         }
         self.last_source_status: Dict[str, Dict] = {}
 
     def has_key_for(self, src_name: str) -> bool:
-        """Return True if the source requires no API key or has one configured."""
+        """Return True if the source requires no API key or has all required keys configured."""
         req = SOURCE_KEY_REQUIREMENTS.get(src_name)
         if not req:
             return True
         collector = self.collectors.get(src_name)
         if collector is not None and getattr(collector, "api_key", None):
             return True
+        envs = req.get("envs")
+        if envs:
+            return all(bool(os.environ.get(name)) for name in envs)
         return bool(os.environ.get(req["env"]))
 
     def fetch_all(self, query: str, limit_per_source: int = 100, sources: Optional[List[str]] = None, 
                   start_year: Optional[int] = None, end_year: Optional[int] = None,
-                  include_preprints: Optional[bool] = None) -> pd.DataFrame:
+                  include_preprints: Optional[bool] = None,
+                  include_patents: Optional[bool] = None) -> pd.DataFrame:
         """Fetches and merges data from multiple sources.
         
-        preprints are excluded by default unless include_preprints=True or --include-preprints is passed.
+        Preprints and patents are excluded by default unless include_preprints=True /
+        include_patents=True (or explicit sources=[...]) are passed.
         """
         all_dfs = []
         self.last_source_status = {}
         allow_preprints = include_preprints if include_preprints is not None else self.config.get("include_preprints", False)
+        allow_patents = include_patents if include_patents is not None else self.config.get("include_patents", False)
         configured_sources = sources if sources is not None else self.config.get("sources")
         skip_sources = {s.strip().lower() for s in (self.config.get("skip_sources") or []) if s}
 
         if configured_sources:
             target_sources = [s.strip().lower() for s in configured_sources if s]
         else:
-            target_sources = [s for s in self.collectors.keys() if allow_preprints or s not in PREPRINT_SOURCES]
+            target_sources = [
+                s for s in self.collectors.keys()
+                if (allow_preprints or s not in PREPRINT_SOURCES)
+                and (allow_patents or s not in PATENT_SOURCES)
+            ]
 
         for s in list(target_sources):
             if s in skip_sources:
@@ -230,8 +262,15 @@ class UnifiedCollector:
                 prev = curr
             return prev[len(s1)]
 
-        merged_df["normalized_doi"] = merged_df["DOI"].apply(normalize_doi)
-        merged_df["normalized_title"] = merged_df["Title"].apply(normalize_title)
+        def normalize_eid(eid):
+            if pd.isna(eid) or not isinstance(eid, str):
+                return ""
+            import re
+            return re.sub(r'[^a-z0-9]', '', eid.lower().strip())
+
+        merged_df["normalized_doi"] = merged_df["DOI"].apply(normalize_doi) if "DOI" in merged_df.columns else ""
+        merged_df["normalized_eid"] = merged_df["EID"].apply(normalize_eid) if "EID" in merged_df.columns else ""
+        merged_df["normalized_title"] = merged_df["Title"].apply(normalize_title) if "Title" in merged_df.columns else ""
 
         def _cell_is_empty(v) -> bool:
             # list/array cells (e.g. authors, keywords) can't go through pd.isna / == ""
@@ -287,11 +326,13 @@ class UnifiedCollector:
                 parent[root_i] = root_j
 
         doi_to_idx = {}
+        eid_to_idx = {}
         title_to_idx = {}
         
-        # Stage 1: Exact DOI and exact normalized token-sorted Title matching
+        # Stage 1: Exact DOI, normalized EID (e.g. patent number / PMID), and exact normalized token-sorted Title matching
         for idx, row in merged_df.iterrows():
             doi = row["normalized_doi"]
+            eid = row["normalized_eid"]
             title = row["normalized_title"]
             
             if doi:
@@ -299,6 +340,12 @@ class UnifiedCollector:
                     union(idx, doi_to_idx[doi])
                 else:
                     doi_to_idx[doi] = idx
+
+            if eid:
+                if eid in eid_to_idx:
+                    union(idx, eid_to_idx[eid])
+                else:
+                    eid_to_idx[eid] = idx
                     
             if title:
                 if title in title_to_idx:
@@ -352,7 +399,7 @@ class UnifiedCollector:
                 deduplicated_rows.append(merge_group(group))
                 
         deduplicated_df = pd.DataFrame(deduplicated_rows)
-        deduplicated_df = deduplicated_df.drop(columns=["normalized_doi", "normalized_title", "group_id"])
+        deduplicated_df = deduplicated_df.drop(columns=["normalized_doi", "normalized_eid", "normalized_title", "group_id"])
         
         self._enrich_missing_metadata(deduplicated_df)
 

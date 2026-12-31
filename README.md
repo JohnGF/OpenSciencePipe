@@ -54,6 +54,7 @@ OpenSciencePipe queries open scholarly literature (OpenAlex, Crossref, PubMed). 
    OPENALEX_EMAIL="you@example.com"
    ```
 3. Optional free keys that raise other rate limits: [Semantic Scholar](https://www.semanticscholar.org/product/api#api-key-form) (`SS_API_KEY`), [NCBI/PubMed](https://account.ncbi.nlm.nih.gov/settings/) (`PUBMED_API_KEY`).
+4. Optional free patent keys (for `--include-patents` or `--sources uspto,epo,bigquery_patents`): [USPTO Open Data Portal](https://data.uspto.gov/) (`USPTO_API_KEY`), [EPO Open Patent Services](https://developers.epo.org/) (`EPO_CONSUMER_KEY` + `EPO_CONSUMER_SECRET`), or a GCP project ID with BigQuery enabled (`BIGQUERY_PROJECT_ID` / `--bq-project-id`, 1 TB/month free tier via `gcloud auth`).
 
 ```bash
 # Guided interactive onboarding wizard:
