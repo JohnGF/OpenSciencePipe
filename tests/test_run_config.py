@@ -64,6 +64,20 @@ def test_save_and_load_run_config_excludes_secrets(tmp_path):
     assert saved["topic_min_cluster_size"] == 3
     assert "created_at" in saved
     assert saved["reproduce_command"] == f"biblio-pipeline --config {cfg_path}"
+    prov = saved["provenance"]
+    for key in (
+        "software_version",
+        "git_commit",
+        "python_version",
+        "package_versions",
+        "random_seed",
+        "embedding_model",
+        "graph_backend",
+        "dataset_sha256",
+    ):
+        assert key in prov
+    assert prov["random_seed"] == 42
+    assert prov["embedding_model"] == "all-MiniLM-L6-v2"
 
     for secret_key in ("openalex_email", "ss_api_key", "scopus_api_key"):
         assert secret_key not in saved

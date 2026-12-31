@@ -2,7 +2,7 @@
 
 # OpenSciencePipe
 
-**Automated Bibliometric Science Mapping & Reproducible Report Generation**
+**Reproducible Bibliometric Science Mapping & Automated Report Generation**
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25131575.svg)](https://doi.org/10.5281/zenodo.25131575)
 [![CI](https://github.com/JohnGF/OpenSciencePipe/actions/workflows/ci.yml/badge.svg)](https://github.com/JohnGF/OpenSciencePipe/actions/workflows/ci.yml)
@@ -11,10 +11,10 @@
 [![NVIDIA RAPIDS](https://img.shields.io/badge/RAPIDS-cuGraph%20%7C%20cuDF%20%7C%20cuML-76B900?logo=nvidia&logoColor=white)](https://rapids.ai/)
 [![Container: Docker & Podman](https://img.shields.io/badge/container-Docker%20%7C%20Podman-2496ED?logo=docker&logoColor=white)](Containerfile)
 [![Test Suite](https://img.shields.io/badge/tests-62%20collected%20(100%25)-brightgreen.svg)](tests/)
-[![Target Journal](https://img.shields.io/badge/manuscript-Quantitative%20Science%20Studies-orange.svg)](https://direct.mit.edu/qss)
+[![Target Journal](https://img.shields.io/badge/manuscript-Scientometrics-orange.svg)](https://link.springer.com/journal/11192)
 
 <p align="center">
-  <b>As simple as a search query.</b> Enter a research topic and OpenSciencePipe harvests open scholarly literature, constructs GPU-accelerated co-authorship networks, models contextual neural themes with explicit noise isolation, and compiles a camera-ready LaTeX manuscript.
+  <b>As simple as a search query.</b> Enter a research topic and OpenSciencePipe harvests open scholarly literature, builds sparse collaboration and citation networks (CPU <code>igraph</code> recommended; optional GPU <code>cuGraph</code>), models contextual neural themes with explicit noise isolation, and compiles a camera-ready LaTeX manuscript.
 </p>
 
 ```bash
@@ -176,7 +176,7 @@ For the implemented mapping methods and a scoped proposal for the next method in
 
 | Research Workflow | CLI Flag | Capabilities & Deliverables |
 | :--- | :--- | :--- |
-| **Macro Science Mapping** | `--mode biblio` | GPU-accelerated Louvain community graphs (`cuGraph`), PageRank centrality, Sentence-BERT NLP with HDBSCAN noise isolation (Topic $-1$), and camera-ready IEEEtran/Elsevier paper scaffold (`paper_scaffold.pdf`). |
+| **Macro Science Mapping** | `--mode biblio` | Sparse collaboration and citation graphs (CPU `igraph` recommended; optional GPU `cuGraph`), PageRank centrality, Sentence-BERT NLP with HDBSCAN noise isolation (Topic $-1$), and camera-ready IEEEtran/Elsevier paper scaffold (`paper_scaffold.pdf`). |
 | **PRISMA Systematic Review** | `--mode systematic` | Autonomous local LLM screening (Ollama `llama3.2:3b` at $T=0.0$), deterministic PICOS criteria filtering, and automated PRISMA 2020 flow diagrams. |
 | **Quantitative Meta-Analysis** | `--mode meta` | PDF table and statistical variable extraction, DerSimonian–Laird random-effects pooling ($\tau^2$, $I^2$, Cochran $Q$), and publication-grade Forest and Funnel plots. |
 
@@ -452,7 +452,7 @@ python3 scripts/render_thematic_seed_tables.py --input /tmp/paper4-thematic-reru
 
 The optional `--check-archive` flag fails if seed 42 differs from the older topic exports. The article reports the new shared-input runs and records the differences in the saved JSON.
 
-The older replication ZIP does not contain the 57,601-record B09 corpus. Restore the frozen `paper3_clean_corpus.csv` separately or pass its archived gzip CSV to `--corpus`. The [Louvain benchmark](scripts/run_b09_full_graph_benchmark.py) uses `igraph==1.0.0` plus cuDF, cuGraph, and CuPy for the GPU comparison. To collect CPU-only results, pass `--cpu-only --json /tmp/b09_cpu.json --table /tmp/b09_cpu.tex`. The [co-citation benchmark](scripts/run_b09_cocitation_benchmark.py) uses SciPy for the CPU paths and CuPy for the GPU pilot.
+The [Louvain benchmark](scripts/run_b09_full_graph_benchmark.py) expects the frozen 57,601-record B09 corpus (`data/paper3_clean_corpus.csv`, record-ID SHA-256 `52e6978dc9b6dac6d8867bc6d8ed52c3e98e66fc7422bb1273e1ea1ce1116553`, archived in Zenodo v1.2.0 or pass its gzip CSV via `--corpus`) and uses `igraph==1.0.0` plus cuDF, cuGraph, and CuPy for the GPU comparison. To collect CPU-only results, pass `--cpu-only --json /tmp/b09_cpu.json --table /tmp/b09_cpu.tex`. The [co-citation benchmark](scripts/run_b09_cocitation_benchmark.py) uses SciPy for the CPU paths and CuPy for the GPU pilot.
 
 ---
 
@@ -500,8 +500,8 @@ If you use OpenSciencePipe in your research, please cite our landmark manuscript
 ```bibtex
 @article{farinha2026opensciencepipe,
   author    = {João Garcia Farinha and Carlos Duarte},
-  title     = {OpenSciencePipe: An End-to-End Computational Framework for Automated Bibliometric Science Mapping},
-  journal   = {Quantitative Science Studies},
+  title     = {OpenSciencePipe: An End-to-End Computational Framework for Reproducible Bibliometric Science Mapping},
+  journal   = {Scientometrics},
   year      = {2026},
   note      = {Under Review}
 }

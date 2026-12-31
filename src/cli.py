@@ -1,7 +1,10 @@
 import logging
 import argparse
+import hashlib
+import importlib.metadata
 import json
 import os
+import subprocess
 import sys
 from datetime import datetime, timezone
 
@@ -135,6 +138,82 @@ def _load_run_meta(config_path: str) -> dict:
     }
 
 
+def _sha256_file(path: str) -> str | None:
+    """Return the hex SHA-256 digest of a file, or None if unavailable."""
+    if not path or not os.path.isfile(path):
+        return None
+    digest = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _collect_provenance(dataset_file: str = None, args: argparse.Namespace = None) -> dict:
+    """Collect non-secret software, environment, and input provenance fields."""
+    try:
+        software_version = importlib.metadata.version("opensciencepipe")
+    except importlib.metadata.PackageNotFoundError:
+        try:
+            software_version = importlib.metadata.version("biblio-pipeline")
+        except importlib.metadata.PackageNotFoundError:
+            software_version = "unknown"
+
+    git_commit = None
+    try:
+        repo_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        git_commit = subprocess.check_output(
+            ["git", "rev-parse", "HEAD"],
+            cwd=repo_dir,
+            stderr=subprocess.DEVNULL,
+            timeout=2,
+            text=True,
+        ).strip()
+    except Exception:
+        pass
+
+    tracked_pkgs = (
+        "bertopic",
+        "umap-learn",
+        "hdbscan",
+        "sentence-transformers",
+        "networkx",
+        "igraph",
+        "python-louvain",
+        "scipy",
+        "cugraph",
+        "cudf",
+        "cupy",
+    )
+    package_versions = {}
+    for pkg in tracked_pkgs:
+        try:
+            package_versions[pkg] = importlib.metadata.version(pkg)
+        except importlib.metadata.PackageNotFoundError:
+            pass
+
+    if "cugraph" in package_versions:
+        graph_backend = "cugraph"
+    elif "igraph" in package_versions:
+        graph_backend = "igraph"
+    else:
+        graph_backend = "python-louvain"
+
+    target_data = dataset_file or (getattr(args, "file", None) if args is not None else None)
+    dataset_sha256 = _sha256_file(target_data)
+
+    return {
+        "software_version": software_version,
+        "git_commit": git_commit,
+        "python_version": sys.version.split()[0],
+        "package_versions": package_versions,
+        "random_seed": getattr(args, "seed", 42) if args is not None else 42,
+        "embedding_model": getattr(args, "embedding_model", "all-MiniLM-L6-v2") if args is not None else "all-MiniLM-L6-v2",
+        "graph_backend": graph_backend,
+        "dataset_sha256": dataset_sha256,
+    }
+
+
 def _save_run_config(
     output_dir: str,
     args: argparse.Namespace,
@@ -160,6 +239,7 @@ def _save_run_config(
     if dataset_file is not None:
         payload["dataset_file"] = dataset_file
 
+    payload["provenance"] = _collect_provenance(dataset_file=dataset_file, args=args)
     payload["created_at"] = datetime.now(timezone.utc).isoformat()
     payload["reproduce_command"] = f"biblio-pipeline --config {config_path}"
 
