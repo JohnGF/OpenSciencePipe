@@ -1,0 +1,281 @@
+{
+  "graph": {
+    "documents": 57601,
+    "nodes": 118338,
+    "edges": 569295,
+    "record_ids_sha256": "52e6978dc9b6dac6d8867bc6d8ed52c3e98e66fc7422bb1273e1ea1ce1116553",
+    "weighted_edges_sha256": "8250aea389261c1e500c88046823914dd87ad1d0a45f0b5815f9ef292f0686eb",
+    "coauthorship_construction_seconds": 4.048473133996595
+  },
+  "protocol": {
+    "warmups_per_backend": 1,
+    "repetitions": 10,
+    "seed": 42,
+    "quality_function": "Newman-Girvan Modularity (recomputed identically with nx.community.modularity)",
+    "resolution": 1.0,
+    "vosviewer_command": "RunNetworkClustering -q Modularity -a Louvain -r 1.0 -s 1 -i 10 -w --seed 42"
+  },
+  "environment": {
+    "os": "Linux-7.4.0-6-cachyos-x86_64-with-glibc2.44",
+    "cpu_count": 16,
+    "python": "3.12.13",
+    "networkx": "3.7",
+    "igraph": "1.0.0",
+    "java": "openjdk version \"21.0.13.1\" 2026-11-17"
+  },
+  "jvm_startup_baseline": {
+    "mean_seconds": 0.02550325399788562,
+    "sd_seconds": 0.002514584899898616,
+    "samples_seconds": [
+      0.023867400974268094,
+      0.024630496016470715,
+      0.025391475996002555,
+      0.029419066006084904,
+      0.025456758012296632,
+      0.024972307990537956,
+      0.02330794997396879,
+      0.02377972600515932,
+      0.02357325900811702,
+      0.030634099995950237
+    ]
+  },
+  "backends": {
+    "networkx.community.louvain_communities": {
+      "mean_seconds": 15.968816009600413,
+      "sd_seconds": 0.40221748096559784,
+      "mean_modularity": 0.9013125313077474,
+      "mean_nmi_vs_nx": 1.0,
+      "samples": [
+        {
+          "louvain_seconds": 16.19850161098293,
+          "communities": 7892,
+          "modularity": 0.9013125313077474,
+          "nmi_vs_nx": 1.0
+        },
+        {
+          "louvain_seconds": 16.00064087100327,
+          "communities": 7892,
+          "modularity": 0.9013125313077474,
+          "nmi_vs_nx": 1.0
+        },
+        {
+          "louvain_seconds": 16.099349475000054,
+          "communities": 7892,
+          "modularity": 0.9013125313077474,
+          "nmi_vs_nx": 1.0
+        },
+        {
+          "louvain_seconds": 16.03520298600779,
+          "communities": 7892,
+          "modularity": 0.9013125313077474,
+          "nmi_vs_nx": 1.0
+        },
+        {
+          "louvain_seconds": 15.886406998994062,
+          "communities": 7892,
+          "modularity": 0.9013125313077474,
+          "nmi_vs_nx": 1.0
+        },
+        {
+          "louvain_seconds": 16.30825084800017,
+          "communities": 7892,
+          "modularity": 0.9013125313077474,
+          "nmi_vs_nx": 1.0
+        },
+        {
+          "louvain_seconds": 14.97049008202157,
+          "communities": 7892,
+          "modularity": 0.9013125313077474,
+          "nmi_vs_nx": 1.0
+        },
+        {
+          "louvain_seconds": 16.107605616009096,
+          "communities": 7892,
+          "modularity": 0.9013125313077474,
+          "nmi_vs_nx": 1.0
+        },
+        {
+          "louvain_seconds": 16.381804241013015,
+          "communities": 7892,
+          "modularity": 0.9013125313077474,
+          "nmi_vs_nx": 1.0
+        },
+        {
+          "louvain_seconds": 15.699907366972184,
+          "communities": 7892,
+          "modularity": 0.9013125313077474,
+          "nmi_vs_nx": 1.0
+        }
+      ]
+    },
+    "igraph.community_multilevel": {
+      "mean_seconds": 0.9870841517025838,
+      "sd_seconds": 0.058457670917294896,
+      "mean_modularity": 0.9011637775879003,
+      "mean_nmi_vs_nx": 0.8918365408683998,
+      "samples": [
+        {
+          "louvain_seconds": 0.9233660700265318,
+          "communities": 7900,
+          "modularity": 0.9011637775879003,
+          "nmi_vs_nx": 0.8918365408683998
+        },
+        {
+          "louvain_seconds": 0.9670156240172219,
+          "communities": 7900,
+          "modularity": 0.9011637775879003,
+          "nmi_vs_nx": 0.8918365408683998
+        },
+        {
+          "louvain_seconds": 1.0221360180003103,
+          "communities": 7900,
+          "modularity": 0.9011637775879003,
+          "nmi_vs_nx": 0.8918365408683998
+        },
+        {
+          "louvain_seconds": 1.032294712989824,
+          "communities": 7900,
+          "modularity": 0.9011637775879003,
+          "nmi_vs_nx": 0.8918365408683998
+        },
+        {
+          "louvain_seconds": 1.1107972559984773,
+          "communities": 7900,
+          "modularity": 0.9011637775879003,
+          "nmi_vs_nx": 0.8918365408683998
+        },
+        {
+          "louvain_seconds": 0.9428090150177013,
+          "communities": 7900,
+          "modularity": 0.9011637775879003,
+          "nmi_vs_nx": 0.8918365408683998
+        },
+        {
+          "louvain_seconds": 0.9969504690088797,
+          "communities": 7900,
+          "modularity": 0.9011637775879003,
+          "nmi_vs_nx": 0.8918365408683998
+        },
+        {
+          "louvain_seconds": 1.003262182988692,
+          "communities": 7900,
+          "modularity": 0.9011637775879003,
+          "nmi_vs_nx": 0.8918365408683998
+        },
+        {
+          "louvain_seconds": 0.9460625509964302,
+          "communities": 7900,
+          "modularity": 0.9011637775879003,
+          "nmi_vs_nx": 0.8918365408683998
+        },
+        {
+          "louvain_seconds": 0.9261476179817691,
+          "communities": 7900,
+          "modularity": 0.9011637775879003,
+          "nmi_vs_nx": 0.8918365408683998
+        }
+      ]
+    },
+    "vosviewer_cwts_java_louvain": {
+      "mean_subprocess_seconds": 2.3262765986990415,
+      "sd_subprocess_seconds": 0.060936246947773214,
+      "mean_minus_jvm_seconds": 2.300773344701156,
+      "mean_cwts_reported_seconds": null,
+      "mean_cwts_reported_quality": null,
+      "mean_modularity": 0.901951469342654,
+      "mean_nmi_vs_nx": 0.8811104310894193,
+      "samples": [
+        {
+          "subprocess_seconds": 2.3239229379978497,
+          "subprocess_minus_jvm_seconds": 2.298419683999964,
+          "cwts_reported_seconds": null,
+          "cwts_reported_quality": null,
+          "communities": 7904,
+          "modularity": 0.901951469342654,
+          "nmi_vs_nx": 0.8811104310894193
+        },
+        {
+          "subprocess_seconds": 2.4391636050131638,
+          "subprocess_minus_jvm_seconds": 2.4136603510152783,
+          "cwts_reported_seconds": null,
+          "cwts_reported_quality": null,
+          "communities": 7904,
+          "modularity": 0.901951469342654,
+          "nmi_vs_nx": 0.8811104310894193
+        },
+        {
+          "subprocess_seconds": 2.317643896996742,
+          "subprocess_minus_jvm_seconds": 2.2921406429988567,
+          "cwts_reported_seconds": null,
+          "cwts_reported_quality": null,
+          "communities": 7904,
+          "modularity": 0.901951469342654,
+          "nmi_vs_nx": 0.8811104310894193
+        },
+        {
+          "subprocess_seconds": 2.3648914830118883,
+          "subprocess_minus_jvm_seconds": 2.339388229014003,
+          "cwts_reported_seconds": null,
+          "cwts_reported_quality": null,
+          "communities": 7904,
+          "modularity": 0.901951469342654,
+          "nmi_vs_nx": 0.8811104310894193
+        },
+        {
+          "subprocess_seconds": 2.2495820879994426,
+          "subprocess_minus_jvm_seconds": 2.224078834001557,
+          "cwts_reported_seconds": null,
+          "cwts_reported_quality": null,
+          "communities": 7904,
+          "modularity": 0.901951469342654,
+          "nmi_vs_nx": 0.8811104310894193
+        },
+        {
+          "subprocess_seconds": 2.368635049992008,
+          "subprocess_minus_jvm_seconds": 2.3431317959941227,
+          "cwts_reported_seconds": null,
+          "cwts_reported_quality": null,
+          "communities": 7904,
+          "modularity": 0.901951469342654,
+          "nmi_vs_nx": 0.8811104310894193
+        },
+        {
+          "subprocess_seconds": 2.3166731520032045,
+          "subprocess_minus_jvm_seconds": 2.291169898005319,
+          "cwts_reported_seconds": null,
+          "cwts_reported_quality": null,
+          "communities": 7904,
+          "modularity": 0.901951469342654,
+          "nmi_vs_nx": 0.8811104310894193
+        },
+        {
+          "subprocess_seconds": 2.367677639995236,
+          "subprocess_minus_jvm_seconds": 2.3421743859973505,
+          "cwts_reported_seconds": null,
+          "cwts_reported_quality": null,
+          "communities": 7904,
+          "modularity": 0.901951469342654,
+          "nmi_vs_nx": 0.8811104310894193
+        },
+        {
+          "subprocess_seconds": 2.264464179985225,
+          "subprocess_minus_jvm_seconds": 2.2389609259873398,
+          "cwts_reported_seconds": null,
+          "cwts_reported_quality": null,
+          "communities": 7904,
+          "modularity": 0.901951469342654,
+          "nmi_vs_nx": 0.8811104310894193
+        },
+        {
+          "subprocess_seconds": 2.2501119539956562,
+          "subprocess_minus_jvm_seconds": 2.2246086999977708,
+          "cwts_reported_seconds": null,
+          "cwts_reported_quality": null,
+          "communities": 7904,
+          "modularity": 0.901951469342654,
+          "nmi_vs_nx": 0.8811104310894193
+        }
+      ]
+    }
+  }
+}
