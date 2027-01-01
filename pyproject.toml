@@ -45,7 +45,7 @@ Issues = "https://github.com/JohnGF/OpenSciencePipe/issues"
 
 [project.scripts]
 opensciencepipe = "src.pipeline:main"
-biblio-pipeline = "src.pipeline:main"
+biblio-pipeline = "src.cli:main"
 
 [build-system]
 requires = ["hatchling"]
