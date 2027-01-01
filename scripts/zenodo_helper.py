@@ -107,6 +107,7 @@ def build_replication_bundle(output_zip: str = "opensciencepipe_qss_replication_
         "generate_manuscript_figures.py",
         "extract_clusters_from_pdfs.py",
         "check_bib_against_crossref.py",
+        "run_b09_vosviewer_benchmark.py",
         "zenodo_helper.py",
     ]
     for s in scripts_to_include:
