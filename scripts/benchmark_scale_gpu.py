@@ -7,7 +7,9 @@ Author Co-Citation construction + Louvain clustering + degree centrality:
 
   1. naive_python_nx    -- itertools.combinations + nx.community.louvain_communities
   2. sparse_scipy_nx    -- scipy.sparse csr_matrix (X.T @ X) + NetworkX Louvain
-  3. sparse_cugraph_gpu -- scipy.sparse csr_matrix (X.T @ X) + cudf + cugraph.louvain
+  3. sparse_scipy_igraph -- scipy.sparse csr_matrix (X.T @ X) + python-igraph Louvain
+                            + degree centrality, all resident on the CPU
+  4. sparse_cugraph_gpu -- scipy.sparse csr_matrix (X.T @ X) + cudf + cugraph.louvain
                            + cugraph.degree_centrality (skipped gracefully without RAPIDS)
 
 Outputs (under --output-dir):
@@ -39,7 +41,7 @@ ZIPF_KEYWORD_S = 1.5
 ZIPF_AUTHOR_S = 1.25
 
 TASKS = ("coword", "author_cocitation")
-BACKENDS = ("naive_python_nx", "sparse_scipy_nx", "sparse_cugraph_gpu")
+BACKENDS = ("naive_python_nx", "sparse_scipy_nx", "sparse_scipy_igraph", "sparse_cugraph_gpu")
 
 RESULT_COLUMNS = [
     "n_papers", "task", "backend", "n_nodes", "n_edges",
@@ -215,6 +217,50 @@ def sparse_scipy_nx(paper_terms, n_terms: int) -> dict:
     }
 
 
+def sparse_scipy_igraph(paper_terms, n_terms: int) -> dict:
+    """Sparse SciPy construction + igraph Louvain, the pipeline's CPU default."""
+    import igraph as ig
+    import numpy as np
+
+    start = time.perf_counter()
+    X = _build_csr(paper_terms, n_terms)
+    edges = _coo_upper_edges(X.T @ X)
+    sources = edges["source"].to_numpy()
+    targets = edges["destination"].to_numpy()
+    weights = edges["weight"].to_numpy(dtype=float)
+    if len(sources):
+        # Mirror the NetworkX backends, whose node set is the edge endpoints only.
+        node_ids, compact = np.unique(np.concatenate([sources, targets]), return_inverse=True)
+        n_nodes = len(node_ids)
+        pairs = list(zip(compact[: len(sources)].tolist(), compact[len(sources):].tolist()))
+    else:
+        n_nodes = 0
+        pairs = []
+    graph = ig.Graph(n=n_nodes, edges=pairs, directed=False)
+    if pairs:
+        graph.es["weight"] = weights.tolist()
+    build_sec = time.perf_counter() - start
+
+    start = time.perf_counter()
+    if graph.ecount() > 0:
+        graph.community_multilevel(weights="weight")
+    cluster_sec = time.perf_counter() - start
+
+    start = time.perf_counter()
+    degree = np.asarray(graph.degree(), dtype=float)
+    if len(degree) > 1:  # nx.degree_centrality normalises by n - 1
+        degree = degree / (len(degree) - 1)
+    total_sec = build_sec + cluster_sec + (time.perf_counter() - start)
+    return {
+        "n_nodes": graph.vcount(),
+        "n_edges": graph.ecount(),
+        "build_sec": round(build_sec, 4),
+        "cluster_sec": round(cluster_sec, 4),
+        "total_sec": round(total_sec, 4),
+        "status": "ok",
+    }
+
+
 def sparse_cugraph_gpu(paper_terms, n_terms: int) -> dict:
     if not cugraph_available():
         logger.info("cuGraph/cuDF/CUDA not available; skipping sparse_cugraph_gpu")
@@ -258,6 +304,7 @@ def sparse_cugraph_gpu(paper_terms, n_terms: int) -> dict:
 _BACKEND_FNS = {
     "naive_python_nx": naive_python_nx,
     "sparse_scipy_nx": sparse_scipy_nx,
+    "sparse_scipy_igraph": sparse_scipy_igraph,
     "sparse_cugraph_gpu": sparse_cugraph_gpu,
 }
 
@@ -268,13 +315,17 @@ _BACKEND_FNS = {
 
 def select_backends(mode: str) -> list:
     if mode == "cpu":
-        return ["naive_python_nx", "sparse_scipy_nx"]
+        return ["naive_python_nx", "sparse_scipy_nx", "sparse_scipy_igraph"]
     if mode == "gpu":
         return ["sparse_cugraph_gpu"]
     if mode == "both":
         return list(BACKENDS)
     if mode == "auto":
-        return list(BACKENDS) if cugraph_available() else ["naive_python_nx", "sparse_scipy_nx"]
+        return (
+            list(BACKENDS)
+            if cugraph_available()
+            else ["naive_python_nx", "sparse_scipy_nx", "sparse_scipy_igraph"]
+        )
     raise ValueError(f"unknown mode: {mode}")
 
 

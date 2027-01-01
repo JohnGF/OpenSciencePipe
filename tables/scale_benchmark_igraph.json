@@ -1,0 +1,42 @@
+{
+  "backend": "sparse_scipy_igraph",
+  "results": {
+    "100000": {
+      "author_cocitation": {
+        "build_sec": 0.8734,
+        "cluster_sec": 0.4764,
+        "n_edges": 505993,
+        "n_nodes": 17518,
+        "status": "ok",
+        "total_sec": 1.3505
+      },
+      "coword": {
+        "build_sec": 0.2792,
+        "cluster_sec": 0.0303,
+        "n_edges": 64849,
+        "n_nodes": 4275,
+        "status": "ok",
+        "total_sec": 0.3097
+      }
+    },
+    "250000": {
+      "author_cocitation": {
+        "build_sec": 1.1467,
+        "cluster_sec": 0.9519,
+        "n_edges": 959576,
+        "n_nodes": 19701,
+        "status": "ok",
+        "total_sec": 2.0994
+      },
+      "coword": {
+        "build_sec": 0.4107,
+        "cluster_sec": 0.0544,
+        "n_edges": 112379,
+        "n_nodes": 4866,
+        "status": "ok",
+        "total_sec": 0.4653
+      }
+    }
+  },
+  "seed": 42
+}
