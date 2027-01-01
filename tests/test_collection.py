@@ -132,3 +132,34 @@ def test_unified_collector_transitive_merge():
     assert len(merged) == 1
     row = merged.iloc[0]
     assert row["Cite Count"] == 15
+
+
+def test_crossref_filters_peer_review_and_component():
+    from src.core.collectors.crossref import CrossrefCollector
+
+    collector = CrossrefCollector()
+    df = collector._to_dataframe([
+        {"title": ["Real Article"], "DOI": "10.1000/art", "type": "journal-article"},
+        {"title": ["Review Report"], "DOI": "10.1000/rev", "type": "peer-review"},
+        {"title": ["Figure Component"], "DOI": "10.1000/cmp", "type": "component"},
+    ])
+    assert len(df) == 1
+    assert df.iloc[0]["DOI"] == "10.1000/art"
+    assert df.iloc[0]["Document Type"] == "journal-article"
+
+
+def test_deduplicate_filters_doc_type_and_exact_long_abstract():
+    shared_abstract = (
+        "This peer-review summary describes a shared evaluation report across multiple "
+        "submissions and exceeds the minimum eighty character threshold for exact matching."
+    )
+    unified = UnifiedCollector()
+    unified.collectors = {}
+    df = pd.DataFrame([
+        {"Title": "First Unique Title", "DOI": "10.1000/1", "Abstract": shared_abstract, "Document Type": "journal-article"},
+        {"Title": "Completely Different Second Title", "DOI": "10.1000/2", "Abstract": shared_abstract, "Document Type": "journal-article"},
+        {"Title": "Dropped Peer Review", "DOI": "10.1000/3", "Abstract": "Unique review body", "Document Type": "peer-review"},
+    ])
+    deduped = unified.deduplicate_dataframe(df)
+    assert len(deduped) == 1
+    assert deduped.iloc[0]["DOI"] == "10.1000/1"

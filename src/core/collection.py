@@ -19,8 +19,10 @@ from src.core.collectors.bigquery_patents import BigQueryPatentsCollector
 
 logger = logging.getLogger(__name__)
 
-# cloud-unlock RAM-disk tmpfs path (KeePassXC-backed credentials)
-_CLOUD_UNLOCK_PATH = "/run/user/1000/credentials/api_keys.env"
+# Optional external credentials file (e.g., KeePassXC tmpfs export)
+_CREDENTIALS_ENV_FILE = os.environ.get("OPENSCIENCEPIPE_CREDENTIALS_FILE")
+
+EXCLUDED_DOCUMENT_TYPES = {"peer-review", "component"}
 
 PEER_REVIEWED_SOURCES = ["openalex", "semantic_scholar", "crossref", "pubmed", "scopus", "web_of_science", "ieee", "acm"]
 PREPRINT_SOURCES = ["arxiv", "biorxiv"]
@@ -46,7 +48,7 @@ def _load_credentials() -> None:
     Supports both standard ``KEY=value`` and ``set -gx KEY "value"`` formats.
     Existing environment variables are never overwritten.
     """
-    for target_path in (".env", _CLOUD_UNLOCK_PATH):
+    for target_path in (".env", _CREDENTIALS_ENV_FILE):
         if not target_path or not os.path.exists(target_path):
             continue
         try:
@@ -268,9 +270,25 @@ class UnifiedCollector:
             import re
             return re.sub(r'[^a-z0-9]', '', eid.lower().strip())
 
+        if "Document Type" in merged_df.columns:
+            doc_types = merged_df["Document Type"].fillna("").astype(str).str.strip().str.lower()
+            keep_mask = ~doc_types.isin(EXCLUDED_DOCUMENT_TYPES)
+            dropped = int((~keep_mask).sum())
+            if dropped:
+                logger.info(f"Filtered out {dropped} non-article records (e.g., peer-review, component).")
+                merged_df = merged_df.loc[keep_mask].reset_index(drop=True)
+
+        def normalize_abstract(abs_text):
+            if pd.isna(abs_text) or not isinstance(abs_text, str):
+                return ""
+            import re
+            cleaned = re.sub(r'\s+', ' ', abs_text.lower().strip())
+            return cleaned if len(cleaned) >= 80 else ""
+
         merged_df["normalized_doi"] = merged_df["DOI"].apply(normalize_doi) if "DOI" in merged_df.columns else ""
         merged_df["normalized_eid"] = merged_df["EID"].apply(normalize_eid) if "EID" in merged_df.columns else ""
         merged_df["normalized_title"] = merged_df["Title"].apply(normalize_title) if "Title" in merged_df.columns else ""
+        merged_df["normalized_abstract"] = merged_df["Abstract"].apply(normalize_abstract) if "Abstract" in merged_df.columns else ""
 
         def _cell_is_empty(v) -> bool:
             # list/array cells (e.g. authors, keywords) can't go through pd.isna / == ""
@@ -328,12 +346,14 @@ class UnifiedCollector:
         doi_to_idx = {}
         eid_to_idx = {}
         title_to_idx = {}
+        abstract_to_idx = {}
         
-        # Stage 1: Exact DOI, normalized EID (e.g. patent number / PMID), and exact normalized token-sorted Title matching
+        # Stage 1: Exact DOI, normalized EID (e.g. patent number / PMID), exact normalized Title, and exact long Abstract matching
         for idx, row in merged_df.iterrows():
             doi = row["normalized_doi"]
             eid = row["normalized_eid"]
             title = row["normalized_title"]
+            abstract = row["normalized_abstract"]
             
             if doi:
                 if doi in doi_to_idx:
@@ -352,6 +372,12 @@ class UnifiedCollector:
                     union(idx, title_to_idx[title])
                 else:
                     title_to_idx[title] = idx
+
+            if abstract:
+                if abstract in abstract_to_idx:
+                    union(idx, abstract_to_idx[abstract])
+                else:
+                    abstract_to_idx[abstract] = idx
 
         # Stage 2: Fuzzy Levenshtein matching on normalized titles (Sim >= 0.92)
         # Compare unique root representatives to avoid redundant comparisons
@@ -399,7 +425,7 @@ class UnifiedCollector:
                 deduplicated_rows.append(merge_group(group))
                 
         deduplicated_df = pd.DataFrame(deduplicated_rows)
-        deduplicated_df = deduplicated_df.drop(columns=["normalized_doi", "normalized_eid", "normalized_title", "group_id"])
+        deduplicated_df = deduplicated_df.drop(columns=["normalized_doi", "normalized_eid", "normalized_title", "normalized_abstract", "group_id"])
         
         self._enrich_missing_metadata(deduplicated_df)
 

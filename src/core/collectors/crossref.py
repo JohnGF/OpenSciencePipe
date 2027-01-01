@@ -8,6 +8,7 @@ logger = logging.getLogger(__name__)
 
 class CrossrefCollector:
     BASE_URL = "https://api.crossref.org/works"
+    EXCLUDED_TYPES = {"peer-review", "component"}
 
     def __init__(self, email: Optional[str] = None):
         self.headers = {}
@@ -36,7 +37,7 @@ class CrossrefCollector:
                 "query": query,
                 "rows": current_limit,
                 "offset": offset,
-                "select": "DOI,title,abstract,author,published-print,published-online,subject,is-referenced-by-count",
+                "select": "DOI,title,abstract,author,published-print,published-online,subject,is-referenced-by-count,type",
             }
             if filters:
                 params["filter"] = ",".join(filters)
@@ -71,6 +72,9 @@ class CrossrefCollector:
     def _to_dataframe(self, results: List[Dict]) -> pd.DataFrame:
         rows = []
         for res in results:
+            work_type = str(res.get("type") or "").strip().lower()
+            if work_type in self.EXCLUDED_TYPES:
+                continue
             # Authors reconstruction
             authors = []
             institutions = []
@@ -105,6 +109,7 @@ class CrossrefCollector:
                 "DOI": res.get("DOI"),
                 "Author Keywords": "; ".join(res.get("subject", [])),
                 "Cite Count": res.get("is-referenced-by-count", 0),
+                "Document Type": work_type or None,
                 "Source": "Crossref"
             }
             rows.append(row)

@@ -27,11 +27,27 @@ import community as community_louvain  # python-louvain
 from src.core.disambiguation import AuthorDisambiguator
 
 class NetworkAnalysis:
-    def __init__(self, use_gpu: bool = True):
+    def __init__(self, use_gpu: bool = True, random_seed: int = 42):
         self.use_gpu = use_gpu and HAS_GPU
+        self.random_seed = random_seed
+        self.backend_used = None
         self.graph = None
         self.node_metadata = None
         self.disambiguator = AuthorDisambiguator()
+
+    def _cpu_louvain_partition(self, nx_graph: nx.Graph, weight: str = "weight") -> Dict:
+        """Partition an undirected NetworkX graph using igraph (preferred) or python-louvain."""
+        if HAS_IGRAPH:
+            nodes = list(nx_graph.nodes())
+            node_to_idx = {node: idx for idx, node in enumerate(nodes)}
+            edges = [(node_to_idx[u], node_to_idx[v]) for u, v in nx_graph.edges()]
+            weights = [float(data.get(weight, 1.0)) for _, _, data in nx_graph.edges(data=True)]
+            g = ig.Graph(n=len(nodes), edges=edges, directed=False)
+            communities = g.community_multilevel(weights=weights if edges else None)
+            self.backend_used = "igraph"
+            return {node: int(comm) for node, comm in zip(nodes, communities.membership)}
+        self.backend_used = "python-louvain"
+        return community_louvain.best_partition(nx_graph, random_state=self.random_seed)
 
     def prepare_co_authorship_graph(self, df: pl.DataFrame) -> Tuple[pd.DataFrame, pl.DataFrame]:
         """Build weighted edges and the author-paper metadata used by the pipeline."""
@@ -139,16 +155,18 @@ class NetworkAnalysis:
                         logging.warning(f"Component betweenness sampling fallback triggered ({e}).")
                         partition['betweenness_centrality'] = 0.0
                 gpu_success = True
+                self.backend_used = "cugraph"
             except Exception as gpu_err:
                 logging.warning(f"GPU cuGraph calculation encountered error: {gpu_err}. Falling back to CPU graph engine.")
                 gpu_success = False
 
         if not gpu_success:
-            logging.info("NetworkAnalysis: Running CPU-mode co-authorship analysis (NetworkX)...")
+            cpu_engine = "igraph" if HAS_IGRAPH else "python-louvain"
+            logging.info(f"NetworkAnalysis: Running CPU-mode co-authorship analysis ({cpu_engine})...")
             edges_pdf_cpu = edges_pdf[['source_id', 'dest_id', 'weight']]
             nx_graph = nx.from_pandas_edgelist(edges_pdf_cpu, source='source_id', target='dest_id', edge_attr='weight')
             self.graph = nx_graph
-            partition_dict = community_louvain.best_partition(nx_graph, random_state=42)
+            partition_dict = self._cpu_louvain_partition(nx_graph, weight='weight')
             pagerank_dict = nx.pagerank(nx_graph, weight='weight')
             
             # For CPU performance, sample k nodes if graph is large
@@ -366,13 +384,14 @@ class NetworkAnalysis:
             collab_graph.from_cudf_edgelist(edges_gdf, source='source_id', destination='dest_id', edge_attr='weight')
             partition, _ = cugraph.louvain(collab_graph)
             pagerank = cugraph.pagerank(collab_graph)
+            self.backend_used = "cugraph"
 
             node_meta_df = node_meta_df.merge(partition.to_pandas(), on='vertex', how='left')
             node_meta_df = node_meta_df.merge(pagerank.to_pandas(), on='vertex', how='left')
         else:
             edges_pdf_cpu = edges_pdf[['source_id', 'dest_id', 'weight']]
             nx_graph = nx.from_pandas_edgelist(edges_pdf_cpu, source='source_id', target='dest_id', edge_attr='weight')
-            partition_dict = community_louvain.best_partition(nx_graph, random_state=42)
+            partition_dict = self._cpu_louvain_partition(nx_graph, weight='weight')
             pagerank_dict = nx.pagerank(nx_graph, weight='weight')
 
             part_df = pd.DataFrame([{'vertex': k, 'partition': v, 'pagerank': pagerank_dict[k]} for k, v in partition_dict.items()])
@@ -459,6 +478,7 @@ class NetworkAnalysis:
                 collab_graph.from_cudf_edgelist(edges_gdf, source='source_id', destination='dest_id', edge_attr='weight')
                 partition, _ = cugraph.louvain(collab_graph)
                 pagerank = cugraph.pagerank(collab_graph)
+                self.backend_used = "cugraph"
 
                 node_meta_df = node_meta_df.merge(partition.to_pandas(), on='vertex', how='left')
                 node_meta_df = node_meta_df.merge(pagerank.to_pandas(), on='vertex', how='left')
@@ -469,7 +489,7 @@ class NetworkAnalysis:
         if not self.use_gpu:
             edges_pdf_cpu = edges_pdf[['source_id', 'dest_id', 'weight']]
             nx_graph = nx.from_pandas_edgelist(edges_pdf_cpu, source='source_id', target='dest_id', edge_attr='weight')
-            partition_dict = community_louvain.best_partition(nx_graph, random_state=42)
+            partition_dict = self._cpu_louvain_partition(nx_graph, weight='weight')
             pagerank_dict = nx.pagerank(nx_graph, weight='weight')
 
             part_df = pd.DataFrame([{'vertex': k, 'partition': v, 'pagerank': pagerank_dict[k]} for k, v in partition_dict.items()])

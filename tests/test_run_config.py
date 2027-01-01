@@ -70,14 +70,15 @@ def test_save_and_load_run_config_excludes_secrets(tmp_path):
         "git_commit",
         "python_version",
         "package_versions",
-        "random_seed",
+        "fixed_seed",
         "embedding_model",
         "graph_backend",
         "dataset_sha256",
     ):
         assert key in prov
-    assert prov["random_seed"] == 42
-    assert prov["embedding_model"] == "all-MiniLM-L6-v2"
+    assert prov["fixed_seed"] == 42
+    assert prov["embedding_model"] is None
+    assert prov["graph_backend"] == "not_run"
 
     for secret_key in ("openalex_email", "ss_api_key", "scopus_api_key"):
         assert secret_key not in saved
@@ -348,3 +349,51 @@ def test_fetch_zenodo_dataset_and_cli_integration(tmp_path):
 
     mock_fetch.assert_called_once_with("10.5281/zenodo.24269215")
     mock_manager.run.assert_called_once_with(local_path, refs_path=None)
+
+
+def test_provenance_records_actual_cpu_backend_and_model(tmp_path):
+    import polars as pl
+    from src.core import network as net_mod
+
+    df = pl.DataFrame(
+        {
+            "Title": ["Paper 1", "Paper 2"],
+            "DOI": ["10.1000/1", "10.1000/2"],
+            "Authors": ["Alice Smith; Bob Jones", "Bob Jones; Carol Lee"],
+            "Affiliations": ["", ""],
+            "Cite Count": [1, 2],
+        }
+    )
+
+    net = net_mod.NetworkAnalysis(use_gpu=False)
+    net.build_co_authorship_graph(df)
+    expected_backend = "igraph" if net_mod.HAS_IGRAPH else "python-louvain"
+    assert net.backend_used == expected_backend
+
+    with patch.object(net_mod, "HAS_IGRAPH", False):
+        net_fallback = net_mod.NetworkAnalysis(use_gpu=False)
+        net_fallback.build_co_authorship_graph(df)
+        assert net_fallback.backend_used == "python-louvain"
+
+    args = Namespace(
+        query=None,
+        query_file=None,
+        file=None,
+        refs_file=None,
+        limit=10,
+        start_year=2020,
+        end_year=2024,
+        output=str(tmp_path),
+        mode="biblio",
+    )
+    cfg_path = cli._save_run_config(
+        str(tmp_path),
+        args,
+        graph_backend=net.backend_used,
+        embedding_model="custom-minilm-test",
+        random_seed=42,
+    )
+    saved = json.loads(open(cfg_path, encoding="utf-8").read())
+    assert saved["provenance"]["graph_backend"] == expected_backend
+    assert saved["provenance"]["embedding_model"] == "custom-minilm-test"
+    assert saved["provenance"]["fixed_seed"] == 42

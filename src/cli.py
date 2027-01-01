@@ -149,7 +149,13 @@ def _sha256_file(path: str) -> str | None:
     return digest.hexdigest()
 
 
-def _collect_provenance(dataset_file: str = None, args: argparse.Namespace = None) -> dict:
+def _collect_provenance(
+    dataset_file: str = None,
+    args: argparse.Namespace = None,
+    graph_backend: str = None,
+    embedding_model: str = None,
+    random_seed: int = None,
+) -> dict:
     """Collect non-secret software, environment, and input provenance fields."""
     try:
         software_version = importlib.metadata.version("opensciencepipe")
@@ -192,12 +198,13 @@ def _collect_provenance(dataset_file: str = None, args: argparse.Namespace = Non
         except importlib.metadata.PackageNotFoundError:
             pass
 
-    if "cugraph" in package_versions:
-        graph_backend = "cugraph"
-    elif "igraph" in package_versions:
-        graph_backend = "igraph"
-    else:
-        graph_backend = "python-louvain"
+    active_graph_backend = graph_backend if graph_backend is not None else "not_run"
+    active_embedding_model = (
+        embedding_model
+        if embedding_model is not None
+        else (getattr(args, "embedding_model", None) if args is not None else None)
+    )
+    fixed_seed = random_seed if random_seed is not None else 42
 
     target_data = dataset_file or (getattr(args, "file", None) if args is not None else None)
     dataset_sha256 = _sha256_file(target_data)
@@ -207,9 +214,9 @@ def _collect_provenance(dataset_file: str = None, args: argparse.Namespace = Non
         "git_commit": git_commit,
         "python_version": sys.version.split()[0],
         "package_versions": package_versions,
-        "random_seed": getattr(args, "seed", 42) if args is not None else 42,
-        "embedding_model": getattr(args, "embedding_model", "all-MiniLM-L6-v2") if args is not None else "all-MiniLM-L6-v2",
-        "graph_backend": graph_backend,
+        "fixed_seed": fixed_seed,
+        "embedding_model": active_embedding_model,
+        "graph_backend": active_graph_backend,
         "dataset_sha256": dataset_sha256,
     }
 
@@ -220,6 +227,9 @@ def _save_run_config(
     active_query: str = None,
     source_status: dict = None,
     dataset_file: str = None,
+    graph_backend: str = None,
+    embedding_model: str = None,
+    random_seed: int = None,
 ) -> str:
     """Persist non-secret run settings and source status to <output_dir>/run_config.json."""
     os.makedirs(output_dir, exist_ok=True)
@@ -239,13 +249,40 @@ def _save_run_config(
     if dataset_file is not None:
         payload["dataset_file"] = dataset_file
 
-    payload["provenance"] = _collect_provenance(dataset_file=dataset_file, args=args)
+    payload["provenance"] = _collect_provenance(
+        dataset_file=dataset_file,
+        args=args,
+        graph_backend=graph_backend,
+        embedding_model=embedding_model,
+        random_seed=random_seed,
+    )
     payload["created_at"] = datetime.now(timezone.utc).isoformat()
     payload["reproduce_command"] = f"biblio-pipeline --config {config_path}"
 
     with open(config_path, "w", encoding="utf-8") as f:
         json.dump(payload, f, indent=2)
     return config_path
+
+
+def _extract_runtime_provenance(manager) -> dict:
+    """Read actual backend and model metadata from executed manager components."""
+    analysis_orch = getattr(manager, "analysis_orch", None)
+    network = getattr(analysis_orch, "network", None) if analysis_orch is not None else None
+    nlp = getattr(analysis_orch, "nlp", None) if analysis_orch is not None else None
+    backend_used = getattr(network, "backend_used", None)
+    if not isinstance(backend_used, str):
+        backend_used = None
+    model_name = getattr(nlp, "model_name", None)
+    if not isinstance(model_name, str):
+        model_name = None
+    random_seed = getattr(network, "random_seed", None)
+    if not isinstance(random_seed, int):
+        random_seed = None
+    return {
+        "graph_backend": backend_used,
+        "embedding_model": model_name,
+        "random_seed": random_seed,
+    }
 
 
 def _merge_and_deduplicate_files(file_paths: list, output_dir: str, collector) -> str:
@@ -679,6 +716,13 @@ def main():
         saved_cfg = _save_run_config(results_dir, args, active_query=locals().get("project_query", active_query))
         logger.info(f"Saved reproducible run config to {saved_cfg}")
         manager.run(dataset_file, refs_path=args.refs_file)
+        _save_run_config(
+            results_dir,
+            args,
+            active_query=locals().get("project_query", active_query),
+            dataset_file=dataset_file,
+            **_extract_runtime_provenance(manager),
+        )
 
         logger.info("=== PROJECT EXECUTION COMPLETE ===")
         return
@@ -697,6 +741,7 @@ def main():
         if args.merge_file:
             target_file = _merge_and_deduplicate_files([args.file] + args.merge_file, args.output, manager.data_orch.collector)
         manager.run(target_file, refs_path=args.refs_file)
+        _save_run_config(args.output, args, dataset_file=target_file, **_extract_runtime_provenance(manager))
     elif args.zenodo and not explicit_query:
         from src.core.ingestion import fetch_zenodo_dataset
         saved_cfg = _save_run_config(args.output, args)
@@ -706,6 +751,7 @@ def main():
         if args.merge_file:
             target_file = _merge_and_deduplicate_files([target_file] + args.merge_file, args.output, manager.data_orch.collector)
         manager.run(target_file, refs_path=args.refs_file)
+        _save_run_config(args.output, args, dataset_file=target_file, **_extract_runtime_provenance(manager))
     elif active_query:
         plan_mode, prev_dataset, prev_status = _plan_missing_sources(run_meta, args, manager)
         if plan_mode == "done":
@@ -742,12 +788,14 @@ def main():
             active_query=active_query,
             source_status=combined_status,
             dataset_file=pub_dataset if os.path.exists(pub_dataset) else prev_dataset,
+            **_extract_runtime_provenance(manager),
         )
     elif args.merge_file:
         saved_cfg = _save_run_config(args.output, args)
         print(f"[INFO] Saved reproducible run config to {saved_cfg}")
         merged_path = _merge_and_deduplicate_files(args.merge_file, args.output, manager.data_orch.collector)
         manager.run(merged_path, refs_path=args.refs_file)
+        _save_run_config(args.output, args, dataset_file=merged_path, **_extract_runtime_provenance(manager))
     else:
         parser.print_help()
 
