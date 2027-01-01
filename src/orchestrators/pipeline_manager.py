@@ -157,7 +157,17 @@ class PipelineManager:
         if not os.path.exists(scaffold_tex):
             return
 
-        print("\n>>> Compiling IEEEtran Bibliometric manuscript via pdflatex...")
+        import shutil
+        if shutil.which("pdflatex") is None:
+            print(f">>> [INFO] pdflatex not found; skipping PDF build. LaTeX source saved to: {scaffold_tex}")
+            if os.name == "nt":
+                print("    Install hint (Windows): winget install MiKTeX.MiKTeX (or upload the .tex file to Overleaf)")
+            elif os.uname().sysname == "Darwin":
+                print("    Install hint (macOS): brew install --cask mactex-no-gui")
+            else:
+                print("    Install hint (Linux): install texlive (e.g. apt install texlive-latex-extra / pacman -S texlive-basic)")
+            return
+        print("\n>>> Compiling Bibliometric manuscript via pdflatex...")
         try:
             subprocess.run(["pdflatex", "-interaction=nonstopmode", "paper_scaffold.tex"], cwd=self.output_dir, check=False)
             subprocess.run(["pdflatex", "-interaction=nonstopmode", "paper_scaffold.tex"], cwd=self.output_dir, check=False)

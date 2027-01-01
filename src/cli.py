@@ -8,25 +8,19 @@ import subprocess
 import sys
 from datetime import datetime, timezone
 
-try:
-    from src.core.nlp import DEFAULT_TOPIC_MIN_CLUSTER_SIZE
-except ImportError:
-    DEFAULT_TOPIC_MIN_CLUSTER_SIZE = 10
-from src.orchestrators.pipeline_manager import PipelineManager
+DEFAULT_TOPIC_MIN_CLUSTER_SIZE = 10
+PipelineManager = None
 
-# Path to cloud-unlock RAM-disk credentials (KeePassXC-backed tmpfs)
-_CLOUD_UNLOCK_PATH = "/run/user/1000/credentials/api_keys.env"
+# Optional external credentials file (e.g., KeePassXC tmpfs export)
+_CREDENTIALS_ENV_FILE = os.environ.get("OPENSCIENCEPIPE_CREDENTIALS_FILE")
 
 def _load_dotenv_if_exists(dotenv_path: str = ".env"):
-    """Load credentials from .env first, then optionally fall back to cloud-unlock
-    RAM-disk credentials (tmpfs). This supports two workflows:
-      1. Standard: place keys in a local ``.env`` file (copied from ``.env.example``)
-      2. Secure: unlock KeePassXC database via ``cloud-unlock`` which exports keys
-         to a tmpfs file at ``/run/user/1000/credentials/api_keys.env``
-    Keys already present in the environment (``os.environ``) are never overwritten.
+    """Load credentials from .env first, then optionally fall back to
+    OPENSCIENCEPIPE_CREDENTIALS_FILE. Keys already present in os.environ
+    are never overwritten.
     """
     # Priority 1: standard local .env file
-    for target_path in (dotenv_path, _CLOUD_UNLOCK_PATH):
+    for target_path in (dotenv_path, _CREDENTIALS_ENV_FILE):
         if target_path and os.path.exists(target_path):
             try:
                 with open(target_path, "r", encoding="utf-8") as f:
@@ -264,7 +258,7 @@ def _save_run_config(
     return config_path
 
 
-def _extract_runtime_provenance(manager) -> dict:
+def _extract_runtime_provenance(manager, args: argparse.Namespace = None) -> dict:
     """Read actual backend and model metadata from executed manager components."""
     analysis_orch = getattr(manager, "analysis_orch", None)
     network = getattr(analysis_orch, "network", None) if analysis_orch is not None else None
@@ -272,9 +266,12 @@ def _extract_runtime_provenance(manager) -> dict:
     backend_used = getattr(network, "backend_used", None)
     if not isinstance(backend_used, str):
         backend_used = None
-    model_name = getattr(nlp, "model_name", None)
-    if not isinstance(model_name, str):
-        model_name = None
+    if args is not None and getattr(args, "skip_nlp", False):
+        model_name = "not_run"
+    else:
+        model_name = getattr(nlp, "model_name", None)
+        if not isinstance(model_name, str):
+            model_name = None
     random_seed = getattr(network, "random_seed", None)
     if not isinstance(random_seed, int):
         random_seed = None
@@ -663,7 +660,10 @@ def main():
         _save_run_config(args.output, args)
         return
 
-    manager = PipelineManager(output_dir=args.output, config=config)
+    pm_cls = PipelineManager
+    if pm_cls is None:
+        from src.orchestrators.pipeline_manager import PipelineManager as pm_cls
+    manager = pm_cls(output_dir=args.output, config=config)
 
     if args.project_dir:
         logger = logging.getLogger("project_orchestrator")
@@ -721,7 +721,7 @@ def main():
             args,
             active_query=locals().get("project_query", active_query),
             dataset_file=dataset_file,
-            **_extract_runtime_provenance(manager),
+            **_extract_runtime_provenance(manager, args),
         )
 
         logger.info("=== PROJECT EXECUTION COMPLETE ===")
@@ -741,7 +741,7 @@ def main():
         if args.merge_file:
             target_file = _merge_and_deduplicate_files([args.file] + args.merge_file, args.output, manager.data_orch.collector)
         manager.run(target_file, refs_path=args.refs_file)
-        _save_run_config(args.output, args, dataset_file=target_file, **_extract_runtime_provenance(manager))
+        _save_run_config(args.output, args, dataset_file=target_file, **_extract_runtime_provenance(manager, args))
     elif args.zenodo and not explicit_query:
         from src.core.ingestion import fetch_zenodo_dataset
         saved_cfg = _save_run_config(args.output, args)
@@ -751,7 +751,7 @@ def main():
         if args.merge_file:
             target_file = _merge_and_deduplicate_files([target_file] + args.merge_file, args.output, manager.data_orch.collector)
         manager.run(target_file, refs_path=args.refs_file)
-        _save_run_config(args.output, args, dataset_file=target_file, **_extract_runtime_provenance(manager))
+        _save_run_config(args.output, args, dataset_file=target_file, **_extract_runtime_provenance(manager, args))
     elif active_query:
         plan_mode, prev_dataset, prev_status = _plan_missing_sources(run_meta, args, manager)
         if plan_mode == "done":
@@ -788,14 +788,14 @@ def main():
             active_query=active_query,
             source_status=combined_status,
             dataset_file=pub_dataset if os.path.exists(pub_dataset) else prev_dataset,
-            **_extract_runtime_provenance(manager),
+            **_extract_runtime_provenance(manager, args),
         )
     elif args.merge_file:
         saved_cfg = _save_run_config(args.output, args)
         print(f"[INFO] Saved reproducible run config to {saved_cfg}")
         merged_path = _merge_and_deduplicate_files(args.merge_file, args.output, manager.data_orch.collector)
         manager.run(merged_path, refs_path=args.refs_file)
-        _save_run_config(args.output, args, dataset_file=merged_path, **_extract_runtime_provenance(manager))
+        _save_run_config(args.output, args, dataset_file=merged_path, **_extract_runtime_provenance(manager, args))
     else:
         parser.print_help()
 
