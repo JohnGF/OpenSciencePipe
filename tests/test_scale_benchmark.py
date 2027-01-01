@@ -80,8 +80,9 @@ class TestOutputs:
         df = benchmark_scale_gpu.benchmark_all(
             sizes=[100, 200], output_dir=tmp_path, mode="cpu", naive_max_papers=50_000
         )
-        # 2 sizes x 2 tasks x 2 cpu backends
-        assert len(df) == 8
+        # 2 sizes x 2 tasks x 3 cpu backends (naive, scipy+nx, scipy+igraph)
+        assert len(df) == 12
+        assert "sparse_scipy_igraph" in set(df["backend"])
         for col in benchmark_scale_gpu.RESULT_COLUMNS:
             assert col in df.columns
         assert set(df["status"]) == {"ok"}
@@ -90,7 +91,7 @@ class TestOutputs:
         assert csv_path.is_file()
         loaded = pd.read_csv(csv_path)
         assert list(loaded.columns) == benchmark_scale_gpu.RESULT_COLUMNS
-        assert len(loaded) == 8
+        assert len(loaded) == 12
 
         tex_path = tmp_path / "tables" / "tab_scale_benchmark.tex"
         assert tex_path.is_file()
