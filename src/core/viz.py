@@ -348,6 +348,17 @@ class Visualization:
         delta_df: pd.DataFrame,
         title_suffix: str = "Research Topics",
         save_path: Optional[str] = None,
+        figsize: tuple = (7.5, 4.6),
+        top_k: int = 10,
+        max_label_chars: Optional[int] = None,
+        label_map: Optional[dict] = None,
+        xtick_rotation: float = 0,
+        title: Optional[str] = None,
+        title_fontsize: float = 15,
+        axis_fontsize: float = 11,
+        tick_fontsize: Optional[float] = None,
+        value_fontsize: float = 9,
+        xlim_padding: float = 0.18,
     ):
         r"""
         Plots a horizontal Diverging Bar Chart showing the Market Share Delta (\Delta Share %)
@@ -365,19 +376,34 @@ class Visualization:
             logger.warning("Invalid DataFrame for temporal delta plot.")
             return
 
-        top_emerging = delta_df.nlargest(10, "Delta_Share_Pct")
-        top_declining = delta_df.nsmallest(10, "Delta_Share_Pct")
+        top_emerging = delta_df.nlargest(top_k, "Delta_Share_Pct")
+        top_declining = delta_df.nsmallest(top_k, "Delta_Share_Pct")
         plot_df = (
             pd.concat([top_emerging, top_declining])
             .drop_duplicates()
             .sort_values("Delta_Share_Pct")
+            .copy()
         )
+        if max_label_chars is not None:
+            def _shorten(label: str) -> str:
+                text = str(label)
+                if len(text) <= max_label_chars:
+                    return text
+                head = text[:max_label_chars].rsplit(" ", 1)[0]
+                return head or text[:max_label_chars]
+
+            plot_df["Category"] = plot_df["Category"].map(_shorten)
+
+        if label_map:
+            plot_df["Category"] = plot_df["Category"].map(
+                lambda label: label_map.get(str(label), label)
+            )
 
         colors = [
             "#2ca02c" if val >= 0 else "#d62728" for val in plot_df["Delta_Share_Pct"]
         ]
 
-        plt.figure(figsize=(7.5, 4.6))
+        plt.figure(figsize=figsize)
         bars = plt.barh(
             plot_df["Category"],
             plot_df["Delta_Share_Pct"],
@@ -388,24 +414,32 @@ class Visualization:
 
         plt.axvline(0, color="black", linewidth=1, linestyle="--")
         plt.title(
-            f"Scientific Temporal Shift ($\\Delta$ Market Share %): {title_suffix}",
-            fontsize=15,
+            title
+            or f"Scientific Temporal Shift ($\\Delta$ Market Share %): {title_suffix}",
+            fontsize=title_fontsize,
             pad=15,
             fontweight="bold",
         )
         plt.xlabel(
             "Market Share Delta ($\\Delta$ % Points between Baseline vs Modern Epoch)",
-            fontsize=11,
+            fontsize=axis_fontsize,
             fontweight="bold",
         )
-        plt.ylabel(title_suffix, fontsize=11, fontweight="bold")
+        plt.ylabel(title_suffix, fontsize=axis_fontsize, fontweight="bold")
+        if tick_fontsize is not None:
+            plt.yticks(fontsize=tick_fontsize)
+            plt.tick_params(axis="x", labelsize=tick_fontsize)
+        if xtick_rotation:
+            plt.xticks(rotation=xtick_rotation)
         plt.grid(True, linestyle="--", alpha=0.5)
 
         min_val = min(0.0, float(plot_df["Delta_Share_Pct"].min()))
         max_val = max(0.0, float(plot_df["Delta_Share_Pct"].max()))
         span = max(max_val - min_val, 1.0)
         pad = 0.025 * span
-        plt.xlim(min_val - 0.18 * span, max_val + 0.18 * span)
+        plt.xlim(
+            min_val - xlim_padding * span, max_val + xlim_padding * span
+        )
 
         for bar in bars:
             val = bar.get_width()
@@ -416,7 +450,7 @@ class Visualization:
                 f"{val:+.2f}%",
                 va="center",
                 ha="left" if val >= 0 else "right",
-                fontsize=9,
+                fontsize=value_fontsize,
                 fontweight="bold",
             )
 
@@ -633,7 +667,17 @@ class Visualization:
         plt.close()
 
     def plot_method_application_matrix(
-        self, df: pd.DataFrame, save_path: Optional[str] = None
+        self,
+        df: pd.DataFrame,
+        save_path: Optional[str] = None,
+        figsize: tuple = (7.5, 4.8),
+        abbreviate_labels: bool = False,
+        title: Optional[str] = None,
+        title_fontsize: float = 15,
+        axis_fontsize: float = 11,
+        tick_fontsize: Optional[float] = None,
+        annot_fontsize: float = 10,
+        xtick_rotation: float = 30,
     ):
         """
         Plots a 2D Heatmap Matrix pairing Methodologies / Techniques with Application Fields.
@@ -694,25 +738,44 @@ class Visualization:
             pd.Series(apps, name="Application Field"),
         )
 
-        plt.figure(figsize=(7.5, 4.8))
+        if abbreviate_labels:
+            short_methods = {
+                "Aperiodic & Spectral Parameterization": "Aperiodic/Spectral",
+                "Deep Latent Decoding": "Deep Latent",
+                "General Signal Processing": "General DSP",
+                "Linear BSS & Explicit Filtering": "Linear BSS/Filtering",
+                "Spatial & Riemannian Filtering": "Spatial/Riemannian",
+            }
+            short_apps = {
+                "Evoked Potentials (SSVEP / P300)": "Evoked Potentials",
+                "General BCI & Neural Decoding": "General BCI",
+                "Motor Imagery & SMR": "Motor Imagery/SMR",
+                "Neurofeedback & Closed-Loop": "Neurofeedback",
+                "Neurorehab & Assistive Robotics": "Neurorehab/Robotics",
+                "Passive & Affective BCI": "Passive/Affective",
+            }
+            ct = ct.rename(index=short_methods, columns=short_apps)
+
+        plt.figure(figsize=figsize)
         sns.heatmap(
             ct,
             annot=True,
             fmt="d",
             cmap="YlGnBu",
             linewidths=1,
+            annot_kws={"fontsize": annot_fontsize},
             cbar_kws={"label": "Publication Count"},
         )
         plt.title(
-            "Methodology vs Application Field Cross-Tabulation Matrix",
-            fontsize=15,
+            title or "Methodology vs Application Field Cross-Tabulation Matrix",
+            fontsize=title_fontsize,
             pad=15,
             fontweight="bold",
         )
-        plt.xlabel("Application Field", fontsize=11, fontweight="bold")
-        plt.ylabel("Methodology / Technique Used", fontsize=11, fontweight="bold")
-        plt.xticks(rotation=30, ha="right")
-        plt.yticks(rotation=0)
+        plt.xlabel("Application Field", fontsize=axis_fontsize, fontweight="bold")
+        plt.ylabel("Methodology / Technique Used", fontsize=axis_fontsize, fontweight="bold")
+        plt.xticks(rotation=xtick_rotation, ha="right", fontsize=tick_fontsize)
+        plt.yticks(rotation=0, fontsize=tick_fontsize)
         plt.tight_layout()
 
         if save_path:
@@ -1127,6 +1190,11 @@ class Visualization:
         top_n: int = 30,
         title_map: Optional[dict] = None,
         save_path: Optional[str] = None,
+        figsize: tuple = (16, 12),
+        max_labels: Optional[int] = None,
+        title: Optional[str] = None,
+        title_fontsize: float = 16,
+        label_fontsize: float = 8.5,
     ):
         """
         Plots top co-cited papers network graph with short paper titles and
@@ -1241,7 +1309,7 @@ class Visualization:
         if G.number_of_nodes() == 0:
             return None
 
-        fig, ax = plt.subplots(figsize=(16, 12))
+        fig, ax = plt.subplots(figsize=figsize)
         pos = nx.spring_layout(G, k=0.45, iterations=60, seed=42)
 
         degrees = dict(G.degree(weight="weight"))
@@ -1270,6 +1338,8 @@ class Visualization:
 
         # Attach hyperlinked text badges for all nodes
         top_labels = sorted(G.nodes, key=lambda n: degrees.get(n, 0), reverse=True)
+        if max_labels is not None:
+            top_labels = top_labels[:max_labels]
         for n in top_labels:
             x, y = pos[n]
             url = G.nodes[n].get("url", "")
@@ -1278,7 +1348,7 @@ class Visualization:
                 x,
                 y + 0.035,
                 n,
-                fontsize=8.5,
+                fontsize=label_fontsize,
                 fontweight="bold",
                 ha="center",
                 va="bottom",
@@ -1294,8 +1364,8 @@ class Visualization:
             txt_obj.set_url(url)
 
         plt.title(
-            "Co-Citation Network (Top Frequently Co-Cited Reference Literature)",
-            fontsize=16,
+            title or "Co-Citation Network (Top Frequently Co-Cited Reference Literature)",
+            fontsize=title_fontsize,
             pad=15,
             fontweight="bold",
         )
