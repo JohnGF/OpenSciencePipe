@@ -377,7 +377,7 @@ class Visualization:
             "#2ca02c" if val >= 0 else "#d62728" for val in plot_df["Delta_Share_Pct"]
         ]
 
-        plt.figure(figsize=(12, 7))
+        plt.figure(figsize=(7.5, 4.6))
         bars = plt.barh(
             plot_df["Category"],
             plot_df["Delta_Share_Pct"],
@@ -694,7 +694,7 @@ class Visualization:
             pd.Series(apps, name="Application Field"),
         )
 
-        plt.figure(figsize=(11, 7))
+        plt.figure(figsize=(7.5, 4.8))
         sns.heatmap(
             ct,
             annot=True,
